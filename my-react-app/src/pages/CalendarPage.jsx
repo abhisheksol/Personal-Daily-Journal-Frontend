@@ -1,3 +1,4 @@
 import { useJournal } from '../context/JournalContext'
 import JournalCalendar from '../components/journal/JournalCalendar'
-export default function CalendarPage() { const { entries } = useJournal(); return <div className="page"><header className="page-header"><span className="eyebrow">Days remembered</span><h1>Your life, <em>at a glance.</em></h1><p>Every marked day holds a story. Choose one to return to it.</p></header><JournalCalendar entries={entries} /></div> }
+import { useGrowth } from '../context/GrowthContext'
+export default function CalendarPage() { const { entries } = useJournal(); const { tasks } = useGrowth(); return <div className="page"><header className="page-header"><span className="eyebrow">Days remembered and planned</span><h1>Your life, <em>at a glance.</em></h1><p>Journal entries and the work that moves your intentions forward.</p></header><JournalCalendar entries={entries} tasks={tasks} /></div> }

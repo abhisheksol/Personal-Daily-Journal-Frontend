@@ -10,6 +10,7 @@ import { useJournal } from '../context/JournalContext'
 import { localDateKey } from '../utils/journalUtils'
 import { getApiError } from '../api/axiosClient'
 import { useToast } from '../components/ui/Toast'
+import { useGrowth } from '../context/GrowthContext'
 
 const FIELDS = [
   ['went_well', 'What went well today?', 'Celebrate your wins, no matter how small.', 'What made you feel proud today?'],
@@ -25,6 +26,7 @@ const entryToForm = (entry) => entry
 
 export default function TodayJournal() {
   const { entries, save } = useJournal()
+  const { tasks } = useGrowth()
   const [params] = useSearchParams()
   const location = useLocation()
   const requestedDate = params.get('date')
@@ -32,6 +34,7 @@ export default function TodayJournal() {
   const dateKey = parsedRequest && isValid(parsedRequest) ? requestedDate : localDateKey()
   const displayDate = parseISO(dateKey)
   const isToday = dateKey === localDateKey()
+  const execution = tasks.filter((task) => task.deadline === dateKey)
   const existing = entries.find((entry) => entry.date === dateKey)
   const toast = useToast()
   const [form, setForm] = useState(blank)
@@ -101,6 +104,7 @@ export default function TodayJournal() {
       <div className="journal-date-ornament"><i /><span>Your story, softly held</span><i /></div>
       <div><span><Clock3 /> 5–10 minutes</span></div>
     </header>
+    <section className="journal-execution"><div><span className="eyebrow">Daily execution</span><strong>{execution.filter(t=>t.completion_date===dateKey).length} completed</strong><small>{execution.length} tasks due · {execution.filter(t=>!t.completion_date&&t.deadline<localDateKey()).length} missed</small></div><div><span className="eyebrow">Planned time</span><strong>{execution.reduce((n,t)=>n+(Number(t.estimated_time?.split(':')[0])||0)*60+(Number(t.estimated_time?.split(':')[1])||0),0)} min</strong><small>Across tasks for this day</small></div></section>
     <div className="progress-wrap" aria-label={`Reflection ${progress}% complete`}>
       <div><span>{progress === 100 ? 'Reflection complete' : 'Your reflection'}</span><strong>{progress}%</strong></div>
       <div className="progress-track"><motion.span animate={{ width: `${progress}%` }} /></div>

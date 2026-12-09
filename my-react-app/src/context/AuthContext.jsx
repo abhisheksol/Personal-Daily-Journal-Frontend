@@ -1,4 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
+import { disconnectPush } from '../services/push'
+import { useToast } from '../components/ui/Toast'
 import { authApi } from '../api/authApi'
 import { tokenStore } from '../api/tokenStore'
 const AuthContext = createContext(null)
@@ -6,13 +8,19 @@ const AuthContext = createContext(null)
 const decodeUser = (token, fallback = {}) => {
   try {
     const data = JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')))
-    return { username: data.username || data.user_name || fallback.username || 'Journaler', firstName: data.first_name || fallback.first_name || '' }
+    return { id: String(data.user_id || data.sub || data.username || fallback.username || ''), username: data.username || data.user_name || fallback.username || 'Journaler', firstName: data.first_name || fallback.first_name || '' }
   } catch { return { username: fallback.username || 'Journaler', firstName: fallback.first_name || '' } }
 }
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null)
   const [loading, setLoading] = useState(true)
-  const logout = useCallback(() => { tokenStore.clear(); setUser(null) }, [])
+  const toast = useToast()
+  const logout = useCallback(() => {
+    const owner = user?.id || user?.username
+    tokenStore.clear()
+    setUser(null)
+    disconnectPush(owner).catch(() => toast('Signed out. Notification removal failed. Block notifications in this site?s browser settings on a shared device.', 'error'))
+  }, [user, toast])
   useEffect(() => {
     const restore = async () => {
       const refresh = tokenStore.getRefresh()
@@ -22,6 +30,8 @@ export function AuthProvider({ children }) {
       finally { setLoading(false) }
     }
     restore()
+  }, [])
+  useEffect(() => {
     window.addEventListener('auth:expired', logout)
     return () => window.removeEventListener('auth:expired', logout)
   }, [logout])

@@ -1,0 +1,7 @@
+.push-stack {position:fixed;top:1rem;right:1rem;width:min(23rem,calc(100vw - 2rem));z-index:45;display:grid;gap:.7rem}
+.push-card {position:relative;background:var(--surface);color:var(--text);border:1px solid var(--border);box-shadow:var(--shadow);border-radius:18px;padding:1.3rem;overflow-wrap:anywhere}
+.push-card>svg {color:var(--warm);animation:push-bell .6s ease-out}
+.push-card h2 {font-size:1.4rem;margin:.4rem 0}.push-card p {color:var(--muted)}.push-card a {color:var(--accent-hover);text-decoration:underline}.push-close {position:absolute;top:.6rem;right:.6rem}
+@keyframes push-bell {30%{transform:rotate(9deg)}70%{transform:rotate(-5deg)}}
+@media(max-width:800px){.push-stack{top:auto;bottom:calc(5rem + env(safe-area-inset-bottom));right:1rem}}
+@media(prefers-reduced-motion:reduce){.push-card>svg{animation:none}}

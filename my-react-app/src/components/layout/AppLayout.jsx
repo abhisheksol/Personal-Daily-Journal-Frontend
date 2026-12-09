@@ -1,5 +1,5 @@
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
-import { BookHeart, CalendarDays, ChartNoAxesCombined, House, Library, LogOut, Menu, Moon, PenLine, Settings, Sun, X } from 'lucide-react'
+import { BookHeart, CalendarDays, ChartNoAxesCombined, House, Library, LogOut, Menu, Moon, PenLine, Settings, Sun, X, Sparkles, Compass, Target, ListTodo } from 'lucide-react'
 import { useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { useAuth } from '../../context/AuthContext'
@@ -7,7 +7,8 @@ import { useTheme } from '../../context/ThemeContext'
 import { useJournal } from '../../context/JournalContext'
 import { ErrorState } from '../ui/States'
 const nav = [
-  { to: '/app', label: 'Sanctuary', icon: House, end: true }, { to: '/app/today', label: "Today's journal", icon: PenLine },
+  { to: '/app', label: 'Sanctuary', icon: House, end: true }, { to: '/app/growth', label: 'Overview', icon: Sparkles }, { to: '/app/today', label: "Today's journal", icon: PenLine },
+  { to: '/app/ambitions', label: 'My ambitions', icon: Compass }, { to: '/app/goals', label: 'My goals', icon: Target }, { to: '/app/tasks', label: 'My tasks', icon: ListTodo },
   { to: '/app/calendar', label: 'Calendar', icon: CalendarDays }, { to: '/app/history', label: 'History', icon: Library },
   { to: '/app/insights', label: 'Insights', icon: ChartNoAxesCombined }, { to: '/app/settings', label: 'Settings', icon: Settings },
 ]

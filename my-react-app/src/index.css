@@ -1,6 +1,7 @@
 @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=DM+Serif+Display:ital@0;1&display=swap');
 @import "tailwindcss";
 @import "./extra.css";
+@import "./growth.css";
 
 :root { --bg:#10141e;--bg-deep:#0c1019;--surface:#1a202d;--surface-raised:#222a38;--surface-soft:#2b3444;--text:#f2ede4;--muted:#a8a9b5;--faint:#818694;--accent:#b0a1de;--accent-hover:#c8bce9;--success:#8bc9ae;--warm:#d4b98a;--border:#343b4b;--danger:#dc8d93;--shadow:0 24px 70px rgba(0,0,0,.25);--radius:24px;color-scheme:dark }
 :root[data-theme="light"] { --bg:#f7f3ea;--bg-deep:#f1ebdf;--surface:#fffcf6;--surface-raised:#f1ebdf;--surface-soft:#eae5f3;--text:#25283a;--muted:#777684;--faint:#92909a;--accent:#7568a8;--accent-hover:#62558f;--success:#4f8e74;--warm:#b79a6b;--border:#e6ded1;--danger:#ad575f;--shadow:0 24px 60px rgba(45,38,55,.1);color-scheme:light }
