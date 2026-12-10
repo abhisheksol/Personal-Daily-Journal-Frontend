@@ -1,6 +1,57 @@
 import { NotificationSettings } from '../components/notifications/Notifications'
-import { LockKeyhole, Moon, ShieldCheck, Sun, UserRound, Laptop } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { useTheme } from '../context/ThemeContext'
 import { Button } from '../components/ui/Button'
-export default function Settings() { const { user, logout } = useAuth(); const { theme, choice, setChoice } = useTheme(); const choices = [{ id: 'light', label: 'Light', Icon: Sun }, { id: 'dark', label: 'Dark', Icon: Moon }, { id: 'system', label: 'System', Icon: Laptop }]; return <div className="page settings-page"><header className="page-header"><span className="eyebrow">Make it yours</span><h1>Your journal, <em>your way.</em></h1><p>A few thoughtful controls for your private space.</p></header><section className="settings-card"><div className="settings-title"><UserRound /><div><h2>Profile</h2><p>The name connected to this journal.</p></div></div><div className="profile-panel"><div className="avatar large">{(user?.firstName || user?.username || 'J')[0].toUpperCase()}</div><div><strong>{user?.firstName || user?.username}</strong><span>@{user?.username}</span></div></div></section><section className="settings-card"><div className="settings-title">{theme === 'dark' ? <Moon /> : <Sun />}<div><h2>Appearance</h2><p>Choose the atmosphere that feels most comfortable.</p></div></div><div className="appearance-choice" role="group" aria-label="Color theme">{choices.map(({ id, label, Icon }) => <button key={id} type="button" onClick={() => setChoice(id)} aria-pressed={choice === id} className={choice === id ? 'selected' : ''}><Icon /><span>{label}</span></button>)}</div></section><section className="settings-card"><div className="settings-title"><ShieldCheck /><div><h2>Privacy & session</h2><p>Your access token stays in memory; the refresh token is limited to this browser session.</p></div></div><div className="privacy-row"><LockKeyhole /><p>This frontend never places credentials in URLs or logs. Server-side token revocation depends on your Django backend configuration.</p></div><Button variant="secondary" onClick={logout}>Sign out of this journal</Button></section><NotificationSettings/></div> }
+const choices = [
+  ['light', 'Light'],
+  ['dark', 'Dark'],
+  ['system', 'System'],
+]
+export default function Settings() {
+  const { user, logout } = useAuth(),
+    { choice, setChoice } = useTheme()
+  const name = user?.firstName || user?.username || 'Journaler'
+  return (
+    <div className="page settings-page">
+      <header className="settings-account">
+        <div className="avatar large">{name[0].toUpperCase()}</div>
+        <div>
+          <h1>Workspace settings</h1>
+          <p>
+            {name} · @{user?.username}
+          </p>
+        </div>
+      </header>
+      <section className="settings-card">
+        <h2>Appearance</h2>
+        <div className="theme-samples" role="group" aria-label="Color theme">
+          {choices.map(([value, label]) => (
+            <button
+              type="button"
+              key={value}
+              aria-pressed={choice === value}
+              onClick={() => setChoice(value)}
+            >
+              <span className={'theme-paper ' + value} aria-hidden="true">
+                <i />
+                <b />
+              </span>
+              {label}
+            </button>
+          ))}
+        </div>
+      </section>
+      <NotificationSettings />
+      <section className="settings-card">
+        <h2>Privacy &amp; session</h2>
+        <p>
+          Your access token stays in memory. This browser session holds your
+          refresh token.
+        </p>
+        <Button variant="secondary" onClick={logout}>
+          Sign out of this journal
+        </Button>
+      </section>
+    </div>
+  )
+}

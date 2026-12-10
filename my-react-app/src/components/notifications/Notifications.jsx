@@ -84,12 +84,8 @@ export function NotificationProvider({ children }) {
     dismiss(true)
     try { localStorage.setItem('journal.push.later', '1') } catch { /* Session dismissal remains active. */ }
   }
-  return <Context.Provider value={{ permission, status, enable }}>{children}
+  return <Context.Provider value={{ permission, status, enable, dismissed, later }}>{children}
     <aside className="push-stack" aria-live="polite"><AnimatePresence>
-      {permission === 'default' && !dismissed && <motion.section key="invite" className="push-card" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-        <Bell/><h2>Stay connected to your dreams.</h2><p>Receive updates about the ambitions you’re working toward.</p>
-        <button className="button button-primary" onClick={enable}>Enable notifications</button><button className="button button-ghost" onClick={later}>Maybe later</button>
-      </motion.section>}
       {notice && <motion.section key="message" className="push-card" initial={{ opacity: 0, y: reduced ? 0 : -8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
         <Bell/><button className="push-close icon-button" aria-label="Dismiss notification" onClick={() => setNotice(null)}><X/></button>
         <h2>{notice.title}</h2><p>{notice.body}</p>{notice.path && <Link to={notice.path} onClick={() => setNotice(null)}>View ambition</Link>}
@@ -104,4 +100,14 @@ export function NotificationSettings() {
     {permission === 'denied' && <p>Open this site’s permissions in your browser, allow notifications, then return here.</p>}
     {(permission === 'default' || status === 'Registration failed') && permission !== 'denied' && <button className="button button-secondary" onClick={enable}>{status === 'Registration failed' ? 'Retry registration' : 'Enable notifications'}</button>}
   </section>
+}
+
+export function NotificationInvite() {
+  const { permission, dismissed, enable, later } = useContext(Context)
+  return <>
+      {permission === 'default' && !dismissed && <motion.section key="invite" className="push-card" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+        <Bell/><h2>Stay connected to your dreams.</h2><p>Receive updates about the ambitions you’re working toward.</p>
+        <button className="button button-primary" onClick={enable}>Enable notifications</button><button className="button button-ghost" onClick={later}>Maybe later</button>
+      </motion.section>}
+  </>
 }

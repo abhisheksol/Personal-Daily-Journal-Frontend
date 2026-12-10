@@ -1,0 +1,292 @@
+.home-spread {
+  padding-top: clamp(1.25rem, 3vw, 2.5rem);
+  max-width: 1250px;
+  --home-round: 24px;
+}
+.home-spread h1,
+.home-spread h2:not(.motivation-card h2),
+.home-spread h3 {
+  margin: 0;
+}
+.home-spread h2:not(.motivation-card h2),
+.home-spread h3 {
+  font-family: var(--body-font);
+  font-weight: 650;
+  letter-spacing: -0.045em;
+}
+.morning-header,
+.home-title,
+.home-journey,
+.home-date,
+.home-title a,
+.journal-invite span {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+.morning-header,
+.home-title {
+  justify-content: space-between;
+  gap: 1rem;
+}
+.morning-header {
+  margin-bottom: 1.4rem;
+  flex-wrap: wrap;
+}
+.home-date {
+  font-size: 0.84rem;
+  color: var(--muted);
+  font-weight: 600;
+}
+.home-date svg {
+  color: var(--bronze);
+}
+.morning-header h1 {
+  font: 600 clamp(2rem, 3.4vw, 3.2rem)/1.12 var(--body-font);
+  letter-spacing: -0.06em;
+  margin: 0.4rem 0;
+}
+.morning-header em {
+  font-family: var(--display-font);
+  font-weight: 400;
+}
+.home-journey,
+.home-title a {
+  min-height: 44px;
+  font-size: 0.85rem;
+  font-weight: 650;
+}
+.home-journey {
+  border-radius: 100px;
+  background: var(--surface);
+  padding: 0 1rem;
+}
+.home-lead,
+.home-lower {
+  display: grid;
+  grid-template-columns: minmax(0, 1.52fr) minmax(0, 1fr);
+  gap: clamp(0.85rem, 2vw, 1.5rem);
+}
+.daybook {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  gap: 1rem;
+  min-width: 0;
+}
+.week-card,
+.commitments {
+  background: var(--surface);
+  padding: clamp(1rem, 2vw, 1.6rem);
+  border-radius: var(--home-round);
+}
+.home-title h2,
+.journal-invite h2 {
+  font-size: clamp(1.2rem, 2vw, 1.55rem);
+  line-height: 1.2;
+}
+.week-strip {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 3px;
+  margin-top: 0.7rem;
+}
+.week-strip button {
+  display: grid;
+  justify-items: center;
+  gap: 0.45rem;
+  min-width: 0;
+  cursor: pointer;
+  position: relative;
+}
+.week-strip small {
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+.week-strip strong {
+  display: grid;
+  place-items: center;
+  background: var(--bg);
+  border-radius: 50%;
+  width: min(100%, 43px);
+  aspect-ratio: 1;
+  font-size: 0.85rem;
+}
+.week-strip [aria-pressed='true'] strong {
+  background: var(--amber);
+  color: #30261c;
+}
+.week-strip i {
+  height: 4px;
+  width: 4px;
+  border-radius: 50%;
+  background: var(--bronze);
+}
+.journal-invite {
+  background: var(--forest-card);
+  color: #fff5dc;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: clamp(1rem, 2.5vw, 2rem);
+  border-radius: var(--home-round);
+}
+.journal-invite > svg {
+  width: 32%;
+  max-width: 130px;
+  flex: none;
+  transform: rotate(-6deg);
+}
+.journal-invite small,
+.day-summary {
+  font-size: 0.78rem;
+}
+.journal-invite h2 {
+  margin: 0.5rem 0 1rem;
+}
+.journal-invite span {
+  font-size: 0.86rem;
+  font-weight: 650;
+}
+.quick-section {
+  margin: 1.5rem 0;
+}
+.quick-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.8rem;
+  margin-top: 0.5rem;
+}
+.prompt-tile {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.35rem;
+  padding: 1.2rem;
+  border-radius: 20px;
+  color: #342d24;
+  transition: transform 0.2s;
+}
+.prompt-tile:hover {
+  transform: translateY(-3px);
+}
+.prompt-tile.sun {
+  background: var(--peach-card);
+}
+.prompt-tile.book {
+  background: var(--lilac-card);
+}
+.prompt-tile.sprout {
+  background: var(--sage-card);
+}
+.prompt-tile svg {
+  width: clamp(48px, 6vw, 92px);
+  flex: none;
+}
+.prompt-tile h3 {
+  font-size: 1rem;
+  line-height: 1.2;
+}
+.prompt-tile p,
+.commitments p,
+.deadlines p {
+  margin: 0.4rem 0;
+  font-size: 0.88rem;
+}
+.home-lower {
+  align-items: start;
+}
+.home-lower a:not(.home-title a):hover {
+  text-decoration: underline;
+}
+.deadlines {
+  padding: 1rem 0.5rem;
+}
+.deadline-item,
+.home-task > a,
+.day-summary {
+  display: grid;
+}
+.deadline-item,
+.home-task {
+  padding: 0.7rem 0;
+  border-bottom: 1px solid var(--border);
+}
+.home-task {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+.home-task button {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  color: var(--accent);
+  flex: none;
+}
+.home-task button svg {
+  width: 21px;
+}
+.deadline-item small,
+.home-task small,
+.day-summary {
+  color: var(--muted);
+}
+.day-summary {
+  padding-top: 0.8rem;
+}
+@media (max-width: 1100px) {
+  .home-lead,
+  .home-lower {
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  }
+  .prompt-tile {
+    padding: 0.9rem;
+  }
+  .prompt-tile svg {
+    width: 48px;
+  }
+}
+@media (max-width: 680px) {
+  .home-lead,
+  .home-lower {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .quick-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .home-spread .motivation-card h2 {
+    margin-inline: 1rem;
+  }
+  .prompt-tile {
+    padding: 0.7rem 1rem;
+  }
+  .prompt-tile svg {
+    width: 60px;
+  }
+  .daybook {
+    grid-template-rows: auto;
+  }
+  .week-card {
+    padding-block: 0.7rem 1rem;
+  }
+  .morning-header {
+    gap: 0.3rem;
+  }
+  .home-journey {
+    display: none;
+  }
+  .journal-invite > svg {
+    max-width: 87px;
+  }
+  .quick-section {
+    margin: 1rem 0;
+  }
+  .deadlines {
+    padding: 1rem;
+  }
+  .home-date {
+    font-size: 0.78rem;
+  }
+}

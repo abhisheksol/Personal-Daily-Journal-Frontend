@@ -1,3 +1,4 @@
+import { MotionConfig } from 'motion/react'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router-dom'
@@ -8,12 +9,14 @@ import { GrowthProvider } from './context/GrowthContext'
 import { ToastProvider } from './components/ui/Toast'
 import App from './App'
 import './index.css'
+import './extra.css'
+import './growth.css'
 import './responsive.css'
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
-    <BrowserRouter>
+    <MotionConfig reducedMotion="user"><BrowserRouter>
       <ThemeProvider><ToastProvider><AuthProvider><JournalProvider><GrowthProvider><App /></GrowthProvider></JournalProvider></AuthProvider></ToastProvider></ThemeProvider>
-    </BrowserRouter>
+    </BrowserRouter></MotionConfig>
   </StrictMode>,
 )

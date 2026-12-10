@@ -18,7 +18,7 @@ export function ThemeProvider({ children }) {
     document.documentElement.dataset.theme = theme
     try { localStorage.setItem('journal_theme', choice) } catch { /* Storage may be disabled by the browser. */ }
   }, [theme, choice])
-  const value = useMemo(() => ({ theme, choice, setChoice, toggleTheme: () => setChoice((t) => t === 'dark' ? 'light' : 'dark') }), [theme, choice])
+  const value = useMemo(() => ({ theme, choice, setChoice, toggleTheme: () => setChoice(theme === 'dark' ? 'light' : 'dark') }), [theme, choice])
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>
 }
 export const useTheme = () => useContext(ThemeContext)

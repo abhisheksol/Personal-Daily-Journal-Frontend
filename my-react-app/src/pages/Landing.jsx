@@ -1,7 +1,84 @@
 import { Link } from 'react-router-dom'
-import { motion } from 'motion/react'
-import { ArrowDown, BookHeart, CalendarDays, ChartNoAxesCombined, Feather, LockKeyhole, MoonStar, Sparkles } from 'lucide-react'
-import { format } from 'date-fns'
+import { ArrowUpRight, BookHeart } from 'lucide-react'
+import { Landscape, Traveller } from '../components/motivation/Artwork'
+import JournalArt from '../components/journal/JournalArt'
+import './landing.css'
+
+const moments = [
+  ['sun', 'Make a plan', 'Choose one commitment that moves a goal forward.'],
+  [
+    'sprout',
+    'See your progress',
+    'Follow the tasks and milestones connected to each ambition.',
+  ],
+  [
+    'book',
+    'Keep a reflection',
+    'Write down what went well, what was difficult, and what you learned.',
+  ],
+]
 export default function Landing() {
-  return <div className="landing"><header className="landing-nav"><Link to="/" className="brand"><span className="brand-mark"><BookHeart /></span><span><strong>Daily Journal</strong><small>Your story, softly held.</small></span></Link><nav><a href="#ritual">The ritual</a><a href="#inside">Inside</a><Link to="/login">Sign in</Link><Link className="button button-primary" to="/register">Begin your journal</Link></nav></header><main><section className="landing-hero"><div className="hero-stars"><i /><i /><i /><i /></div><motion.div className="hero-copy" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: .7 }}><span className="eyebrow"><MoonStar /> A quiet place at the end of the day</span><h1>Make room for<br /><em>what mattered.</em></h1><p>A private nightly ritual to hold your moments, understand your patterns, and remember the life you’re living.</p><div className="hero-actions"><Link className="button button-primary" to="/register">Start your first reflection</Link><a className="text-link" href="#ritual">See how it feels <ArrowDown /></a></div><small className="privacy-note"><LockKeyhole /> Private by design. Yours to keep.</small></motion.div><motion.div className="journal-preview" initial={{ opacity: 0, rotate: 2, y: 35 }} animate={{ opacity: 1, rotate: -2, y: 0 }} transition={{ delay: .15, duration: .8 }}><div className="preview-top"><span>{format(new Date(), 'EEEE, MMMM d')}</span><span className="preview-moon"><MoonStar /></span></div><p className="preview-kicker">Tonight’s reflection</p><h2>What made today<br />feel like yours?</h2><div className="preview-line"><span /><span /><span /></div><blockquote>“The slow morning. The kind message I didn’t expect. The feeling that I’m finding my way.”</blockquote><div className="preview-footer"><span><Sparkles /> A good day</span><span>4 of 5 moments</span></div></motion.div></section><section id="ritual" className="ritual-section"><div><span className="eyebrow">A ritual, not a task</span><h2>Five gentle prompts.<br />One honest moment.</h2></div><div className="ritual-list">{[['01','Notice','Celebrate what went well, even if it felt small.'],['02','Remember','Hold onto the moment that made you smile.'],['03','Learn','Turn today’s experience into tomorrow’s wisdom.']].map(([n,t,d]) => <article key={n}><span>{n}</span><div><h3>{t}</h3><p>{d}</p></div></article>)}</div></section><section id="inside" className="feature-grid">{[[Feather,'Unhurried writing','A distraction-free space that gives your thoughts room to breathe.'],[CalendarDays,'Your days, remembered','Return to any entry through a calm, mood-tinted calendar.'],[ChartNoAxesCombined,'Patterns with kindness','Insights that encourage curiosity, never judgment.']].map(([Icon,t,d]) => <article key={t}><Icon /><h3>{t}</h3><p>{d}</p></article>)}</section></main><footer><BookHeart /><p>Your life is already a story worth remembering.</p><Link to="/register">Begin tonight</Link></footer></div>
+  return (
+    <div className="front-page">
+      <header className="front-nav">
+        <Link className="brand" to="/">
+          <span className="brand-mark">
+            <BookHeart />
+          </span>
+          <strong>Daily Journal</strong>
+        </Link>
+        <Link className="button button-secondary" to="/login">
+          Sign in
+        </Link>
+      </header>
+      <main>
+        <section className="front-cover" id="ritual">
+          <div>
+            <h1>
+              A place for your days.
+              <br />
+              <em>A path for your dreams.</em>
+            </h1>
+            <p>
+              Bring your ambitions, daily commitments, and personal reflections
+              together in one private journal.
+            </p>
+            <Link className="button button-primary" to="/register">
+              Start your journal <ArrowUpRight size={18} />
+            </Link>
+          </div>
+          <figure>
+            <svg
+              viewBox="0 0 480 220"
+              role="img"
+              aria-label="Two travellers walking through a green valley under the afternoon sun"
+            >
+              <Landscape />
+              <Traveller x={216} y={174} size={1.18} />
+              <Traveller x={277} y={165} size={0.74} coat="#caa8c1" />
+            </svg>
+          </figure>
+        </section>
+        <section
+          className="front-moments"
+          id="inside"
+          aria-label="Inside your journal"
+        >
+          {moments.map(([kind, title, description]) => (
+            <article key={kind} className={'front-' + kind}>
+              <JournalArt kind={kind} />
+              <h2>{title}</h2>
+              <p>{description}</p>
+            </article>
+          ))}
+        </section>
+      </main>
+      <footer>
+        <span>Daily Journal</span>
+        <Link to="/register">
+          Create an account <ArrowUpRight size={16} />
+        </Link>
+      </footer>
+    </div>
+  )
 }

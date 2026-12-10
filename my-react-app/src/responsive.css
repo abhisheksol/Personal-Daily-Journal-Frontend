@@ -1,51 +1,414 @@
-/* Loaded after the application styles so mobile shell rules always take effect. */
-@media screen and (max-width: 800px) {
-  html, body, #root { width: 100%; min-width: 320px; max-width: 100%; overflow-x: hidden; }
-  .app-shell { width: 100%; min-width: 0; overflow-x: clip; }
-  .app-shell > .sidebar { display: none !important; }
-  .app-shell > .mobile-header { display: flex !important; width: 100%; }
-  .app-shell > .main-content { width: 100% !important; max-width: 100%; min-width: 0; margin-left: 0 !important; padding-left: 16px; padding-right: 16px; }
-  .app-shell .desktop-utility { display: none !important; }
-  .app-shell > .bottom-nav { display: grid !important; width: 100%; }
-  .page, .page > *, .dashboard-columns, .chart-grid, .settings-card, .journal-form { min-width: 0; max-width: 100%; }
-  .journal-page { width: 100%; }
+@media (max-width: 1050px) {
+  .sidebar {
+    width: 230px;
+  }
+  .main-content {
+    margin-left: 230px;
+    padding: 0 1.7rem 5rem;
+  }
+  .calendar-panel.compact {
+    display: none;
+  }
+  .chart-grid {
+    grid-template-columns: 1fr;
+  }
+  .learning-card {
+    min-height: 300px;
+  }
 }
 
-@media screen and (max-width: 430px) {
-  .app-shell > .main-content { padding-left: 12px; padding-right: 12px; padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
-  .mobile-header { padding-left: 12px; padding-right: 12px; }
-  .page { padding-top: 20px; }
-  .page-header h1 { font-size: clamp(2.25rem, 10vw, 3rem); }
-  .welcome-hero { height: auto; min-height: 245px; padding: 24px 18px; }
-  .welcome-hero h1 { font-size: clamp(2.3rem, 10vw, 3rem); max-width: 80%; }
-  .today-card { grid-template-columns: 44px minmax(0, 1fr); gap: 12px; padding: 16px; }
-  .today-card .button { grid-column: 1 / -1; width: 100%; }
-  .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-  .stat-card { min-width: 0; padding: 12px 9px; gap: 8px; }
-  .stat-card strong { overflow-wrap: anywhere; }
-  .journal-header { text-align: center; }
-  .journal-header h1 { font-size: clamp(2rem, 9vw, 2.75rem); }
-  .reflection-field { grid-template-columns: 20px minmax(0, 1fr); gap: 8px; padding: 16px 12px; }
-  .reflection-copy, .reflection-copy textarea { min-width: 0; width: 100%; }
-  .mood-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .save-panel { bottom: calc(68px + env(safe-area-inset-bottom)); }
-  .filter-bar { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-  .search-box { grid-column: 1 / -1; min-width: 0; }
-  .select-wrap { min-width: 0; padding: 0 8px; }
-  .select-wrap select { min-width: 0; width: 100%; }
-  .calendar-panel:not(.compact) { min-width: 0; padding: 10px; }
-  .chart-card { min-width: 0; padding: 16px 12px; }
-  .chart-area { min-width: 0; height: 220px; }
-  .entry-sheet { min-width: 0; padding: 24px 16px; }
-  .entry-sections section { grid-template-columns: 28px minmax(0, 1fr); }
-  .toast-stack { left: 10px; right: 10px; }
-  .toast { min-width: 0; width: 100%; }
-  .modal { width: 100%; }
+@media (max-width: 800px) {
+  body {
+    font-size: 16px;
+  }
+  .auth-page {
+    display: block;
+  }
+  .auth-visual {
+    min-height: 180px;
+    padding: 1.5rem;
+  }
+  .auth-quote blockquote {
+    font-size: 1.45rem;
+    margin: 0.8rem 0;
+  }
+  .auth-quote > svg,
+  .auth-quote p {
+    display: none;
+  }
+  .auth-main {
+    padding: 2.5rem 1.2rem;
+  }
+  .auth-card h1 {
+    font-size: 2.6rem;
+  }
+  .input-row {
+    grid-template-columns: 1fr;
+  }
+  .sidebar,
+  .desktop-utility {
+    display: none;
+  }
+  .mobile-header {
+    height: 66px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 1rem;
+    border-bottom: 1px solid var(--border);
+    position: sticky;
+    top: 0;
+    background: color-mix(in srgb, var(--bg) 92%, transparent);
+    backdrop-filter: blur(15px);
+    z-index: 30;
+  }
+  .mobile-header .brand small {
+    display: none;
+  }
+  .mobile-header .brand-mark {
+    width: 38px;
+    height: 38px;
+  }
+  .mobile-header > div {
+    display: flex;
+    gap: 0.4rem;
+  }
+  .main-content {
+    margin-left: 0;
+    padding: 0 1rem 7rem;
+  }
+  .bottom-nav {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background: color-mix(in srgb, var(--bg-deep) 94%, transparent);
+    backdrop-filter: blur(18px);
+    border-top: 1px solid var(--border);
+    z-index: 28;
+  }
+  .bottom-nav a {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.15rem;
+    color: var(--faint);
+    font-size: 0.62rem;
+  }
+  .bottom-nav a svg {
+    width: 19px;
+  }
+  .bottom-nav a.active svg {
+    background: var(--amber);
+    color: #332a1f;
+    box-sizing: content-box;
+    border-radius: 12px;
+    padding: 2px 9px;
+  }
+  .bottom-nav a.active {
+    color: var(--accent-hover);
+  }
+  .menu-close {
+    position: absolute;
+    right: 1rem;
+    top: 1rem;
+  }
+  .journal-card {
+    grid-template-columns: 52px 1fr auto;
+  }
+  .journal-card-body p {
+    max-width: 55vw;
+  }
+  .page-header h1 {
+    font-size: 3rem;
+  }
+  .progress-wrap {
+    top: 66px;
+  }
+  .reflection-number {
+    display: block;
+  }
+  .mood-fieldset {
+    padding: 1.4rem;
+  }
+  .mood-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+  .save-panel > div {
+    display: none;
+  }
+  .save-panel .button {
+    width: 100%;
+  }
+  .filter-bar {
+    grid-template-columns: 1fr 1fr;
+  }
+  .search-box {
+    grid-column: 1/-1;
+  }
+  .history-list .journal-card {
+    padding: 1rem;
+  }
+  .calendar-panel:not(.compact) {
+    padding: 1rem;
+  }
+  .calendar-panel:not(.compact) .calendar-grid {
+    gap: 3px;
+  }
+  .calendar-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .calendar-panel:not(.compact) .calendar-grid button {
+    min-height: 44px;
+    aspect-ratio: auto;
+    font-size: 0.78rem;
+  }
+  .calendar-panel:not(.compact) .calendar-weekdays span {
+    font-size: 0;
+  }
+  .calendar-panel:not(.compact) .calendar-weekdays span:first-letter {
+    font-size: 0.7rem;
+  }
+  .entry-sheet {
+    padding: 2rem 1.3rem;
+  }
+  .entry-sheet h1 {
+    font-size: 2.7rem;
+  }
+  .entry-sections section {
+    grid-template-columns: 30px 1fr;
+    gap: 0.6rem;
+  }
+  .entry-sections p {
+    font-size: 1.1rem;
+  }
+  .entry-actions {
+    gap: 0.5rem;
+  }
+  .entry-actions .button {
+    font-size: 0.78rem;
+  }
+  .insight-stats {
+    grid-template-columns: 1fr;
+  }
+  .chart-card {
+    padding: 1.2rem;
+  }
+  .chart-area {
+    height: 230px;
+  }
+  .settings-card {
+    padding: 1.25rem;
+  }
+  .disabled-setting > span {
+    display: none;
+  }
+  .toast-stack {
+    right: 0.7rem;
+    left: 0.7rem;
+    top: 76px;
+  }
+  .toast {
+    min-width: 0;
+  }
+  .main-content {
+    padding-left: 1rem;
+    padding-right: 1rem;
+  }
+  .page {
+    padding-top: 1.6rem;
+  }
+  .journal-page {
+    padding-bottom: 1rem;
+  }
+  .reflection-field {
+    grid-template-columns: 24px minmax(0, 1fr);
+    gap: 0.65rem;
+    padding: 1.15rem 0.9rem;
+    border-radius: 16px;
+  }
+  .reflection-number {
+    font-size: 0.85rem;
+  }
+  .reflection-copy label {
+    font-size: 1.3rem;
+  }
+  .reflection-copy textarea {
+    font-size: 1.02rem;
+    padding: 0.55rem 0.75rem;
+    min-height: 124px;
+  }
+  .save-panel {
+    bottom: calc(72px + env(safe-area-inset-bottom));
+    padding: 0.7rem;
+    border-radius: 16px;
+  }
+  .bottom-nav {
+    height: calc(64px + env(safe-area-inset-bottom));
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .mobile-header {
+    padding-left: max(1rem, env(safe-area-inset-left));
+    padding-right: max(1rem, env(safe-area-inset-right));
+  }
 }
 
-@media screen and (max-width: 360px) {
-  .stats-grid { grid-template-columns: minmax(0, 1fr); }
-  .welcome-hero h1 { max-width: 100%; }
-  .reflection-copy label { font-size: 1.15rem; }
-  .bottom-nav a { font-size: .58rem; }
+@media (max-width: 430px) {
+  .app-shell > .main-content {
+    padding-left: 12px;
+    padding-right: 12px;
+    padding-bottom: calc(84px + env(safe-area-inset-bottom));
+  }
+  .mobile-header {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+  .page {
+    padding-top: 20px;
+  }
+  .page-header h1 {
+    font-size: clamp(2.25rem, 10vw, 3rem);
+  }
+  .reflection-field {
+    grid-template-columns: 20px minmax(0, 1fr);
+    gap: 8px;
+    padding: 16px 12px;
+  }
+  .reflection-copy,
+  .reflection-copy textarea {
+    min-width: 0;
+    width: 100%;
+  }
+  .mood-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .save-panel {
+    bottom: calc(68px + env(safe-area-inset-bottom));
+  }
+  .filter-bar {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .search-box {
+    grid-column: 1 / -1;
+    min-width: 0;
+  }
+  .select-wrap {
+    min-width: 0;
+    padding: 0 8px;
+  }
+  .select-wrap select {
+    min-width: 0;
+    width: 100%;
+  }
+  .calendar-panel:not(.compact) {
+    min-width: 0;
+    padding: 10px;
+  }
+  .chart-card {
+    min-width: 0;
+    padding: 16px 12px;
+  }
+  .chart-area {
+    min-width: 0;
+    height: 220px;
+  }
+  .entry-sheet {
+    min-width: 0;
+    padding: 24px 16px;
+  }
+  .entry-sections section {
+    grid-template-columns: 28px minmax(0, 1fr);
+  }
+  .toast-stack {
+    left: 10px;
+    right: 10px;
+  }
+  .toast {
+    min-width: 0;
+    width: 100%;
+  }
+}
+
+@media (max-width: 380px) {
+  .mood-grid {
+    gap: 0.5rem;
+  }
+  .mood-option {
+    padding: 1rem 0.3rem;
+  }
+  .filter-bar {
+    grid-template-columns: 1fr;
+  }
+  .search-box {
+    grid-column: auto;
+  }
+  .entry-actions {
+    flex-direction: column;
+  }
+  .entry-actions .button {
+    width: 100%;
+  }
+  .main-content {
+    padding-left: 0.75rem;
+    padding-right: 0.75rem;
+  }
+  .page-header h1 {
+    font-size: 2.5rem;
+  }
+  .reflection-field {
+    padding: 1rem 0.7rem;
+    grid-template-columns: 20px minmax(0, 1fr);
+    gap: 0.5rem;
+  }
+  .reflection-copy label {
+    font-size: 1.2rem;
+  }
+  .journal-card {
+    grid-template-columns: 44px minmax(0, 1fr) 32px;
+    gap: 0.65rem;
+  }
+  .journal-card-body p {
+    max-width: calc(100vw - 150px);
+  }
+}
+
+@media (max-width: 360px) {
+  .reflection-copy label {
+    font-size: 1.15rem;
+  }
+  .bottom-nav a {
+    font-size: 0.72rem;
+  }
+}
+
+@media (max-height: 540px) and (max-width: 900px) {
+  .app-shell:has(.journal-form :focus) .bottom-nav {
+    display: none;
+  }
+  .journal-page:focus-within :is(.save-panel, .progress-wrap) {
+    position: static;
+  }
+  .sidebar {
+    overflow-y: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *:before,
+  *:after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+  .page {
+    animation: none;
+  }
+  .reflection-field:focus-within {
+    transform: none;
+  }
 }

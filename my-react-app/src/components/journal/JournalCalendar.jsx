@@ -1,11 +1,178 @@
-import { addMonths, eachDayOfInterval, endOfMonth, format, getDay, isSameDay, parseISO, startOfMonth, subMonths } from 'date-fns'
-import { ChevronLeft, ChevronRight } from 'lucide-react'
-import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useMemo, useState } from 'react'
+import {
+  addMonths,
+  eachDayOfInterval,
+  endOfMonth,
+  format,
+  getDay,
+  parseISO,
+  startOfMonth,
+} from 'date-fns'
+import { ArrowUpRight, ChevronLeft, ChevronRight, Check } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import {
+  deadlineLabel,
+  deadlineOrder,
+  istInput,
+  overdue,
+  taskDay,
+} from '../../utils/taskTime'
 import { moodMeta } from '../../utils/moodUtils'
-export default function JournalCalendar({ entries, tasks = [], compact = false }) {
-  const [month, setMonth] = useState(new Date()); const [selected, setSelected] = useState(''); const navigate = useNavigate()
-  const days = eachDayOfInterval({ start: startOfMonth(month), end: endOfMonth(month) })
-  const byDate = new Map(entries.map((e) => [e.date, e])); const offset = getDay(startOfMonth(month))
-  return <div className={`calendar-panel ${compact ? 'compact' : ''}`}><div className="calendar-head"><div><small>{compact ? 'This month' : 'Your reflection rhythm'}</small><h2>{format(month, 'MMMM yyyy')}</h2></div><div><button className="icon-button" onClick={() => setMonth(subMonths(month, 1))} aria-label="Previous month"><ChevronLeft /></button><button className="icon-button" onClick={() => setMonth(addMonths(month, 1))} aria-label="Next month"><ChevronRight /></button></div></div><div className="calendar-weekdays">{['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map((d) => <span key={d}>{compact ? d[0] : d}</span>)}</div><div className="calendar-grid">{Array.from({ length: offset }, (_, i) => <span key={`x${i}`} />)}{days.map((day) => { const key = format(day, 'yyyy-MM-dd'); const entry = byDate.get(key); const dayTasks=tasks.filter(t=>t.deadline===key); const mood = entry && moodMeta(entry.mood); return <button key={key} className={`${entry ? 'has-entry' : ''} ${dayTasks.length?'has-tasks':''} ${dayTasks.some(t=>t.completion_date)?'has-completed':''} ${dayTasks.some(t=>!t.completion_date&&t.deadline<format(new Date(),'yyyy-MM-dd'))?'has-overdue':''} ${selected===key?'selected-day':''} ${isSameDay(day, new Date()) ? 'today' : ''}`} onClick={() => {setSelected(key);if(entry&&compact)navigate(`/app/entries/${entry.id}`)}} aria-label={`${format(day, 'MMMM d')}${entry ? ', journal entry' : ''}${dayTasks.length ? `, ${dayTasks.length} tasks` : ''}`} style={mood ? { '--mood': mood.color } : {}}><span>{format(day, 'd')}</span>{entry && <i />}{dayTasks.length>0&&<b/>}</button> })}</div>{!compact&&<div className="calendar-legend"><span><i className="legend-journal"/>Journal</span><span><i className="legend-task"/>Task due</span><span><i className="legend-done"/>Completed</span><span><i className="legend-late"/>Overdue</span></div>}{!compact&&selected&&<section className="calendar-selected"><h3>{format(new Date(`${selected}T12:00:00`),'EEEE, MMMM d')}</h3>{byDate.get(selected)&&<button className="text-action" onClick={()=>navigate(`/app/entries/${byDate.get(selected).id}`)}>Open journal entry <ChevronRight/></button>}{tasks.filter(t=>t.deadline===selected).map(t=><p key={t.id}>{t.completion_date?'✓':'○'} {t.title}</p>)}{!byDate.get(selected)&&!tasks.some(t=>t.deadline===selected)&&<p>No journal entry or tasks for this day.</p>}</section>}</div>
+import MoodFace from './MoodFace'
+
+export default function JournalCalendar({
+  entries,
+  tasks = [],
+  now = Date.now(),
+  tasksReady = true,
+  journalReady = true,
+}) {
+  const today = istInput(now).slice(0, 10)
+  const [selected, select] = useState(today)
+  const date = parseISO(selected),
+    first = startOfMonth(date)
+  const days = eachDayOfInterval({ start: first, end: endOfMonth(first) })
+  const byDate = useMemo(
+    () => new Map(entries.map((e) => [e.date, e])),
+    [entries],
+  )
+  const plan = useMemo(() => {
+    const dates = new Map()
+    for (const task of tasks
+      .slice()
+      .sort((a, b) => deadlineOrder(a.deadline) - deadlineOrder(b.deadline))) {
+      const key = taskDay(task.deadline)
+      if (!dates.has(key)) dates.set(key, [])
+      dates.get(key).push(task)
+    }
+    return dates
+  }, [tasks])
+  const entry = byDate.get(selected),
+    scheduled = plan.get(selected) || []
+  function changeMonth(offset) {
+    select(format(addMonths(first, offset), 'yyyy-MM-dd'))
+  }
+  return (
+    <div className="calendar-layout">
+      <section className="calendar-panel">
+        <div className="calendar-head">
+          <h2>{format(first, 'MMMM yyyy')}</h2>
+          <div>
+            <button
+              className="icon-button"
+              aria-label="Previous month"
+              onClick={() => changeMonth(-1)}
+            >
+              <ChevronLeft />
+            </button>
+            <button
+              className="icon-button"
+              aria-label="Next month"
+              onClick={() => changeMonth(1)}
+            >
+              <ChevronRight />
+            </button>
+          </div>
+        </div>
+        <div className="calendar-weekdays">
+          {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((d) => (
+            <span key={d}>{d}</span>
+          ))}
+        </div>
+        <div className="calendar-grid">
+          {Array.from({ length: getDay(first) }, (_, i) => (
+            <span key={i} />
+          ))}
+          {days.map((d) => {
+            const key = format(d, 'yyyy-MM-dd'),
+              reflection = byDate.get(key),
+              items = plan.get(key) || []
+            const classes = [
+              key === today && 'today',
+              key === selected && 'selected-day',
+              reflection && 'has-entry',
+              items.length && 'has-tasks',
+              items.some((t) => t.completion_date) && 'has-completed',
+              items.some(
+                (t) => !t.completion_date && overdue(t.deadline, now),
+              ) && 'has-overdue',
+            ].filter(Boolean)
+            return (
+              <button
+                key={key}
+                className={classes.join(' ')}
+                aria-pressed={key === selected}
+                aria-label={[
+                  format(d, 'MMMM d'),
+                  reflection && 'journal entry',
+                  items.length > 0 && items.length + ' tasks',
+                ]
+                  .filter(Boolean)
+                  .join(', ')}
+                style={
+                  reflection
+                    ? { '--mood': moodMeta(reflection.mood).color }
+                    : undefined
+                }
+                onClick={() => select(key)}
+              >
+                <span>{format(d, 'd')}</span>
+                {reflection && <i />}
+                {items.length > 0 && <b />}
+              </button>
+            )
+          })}
+        </div>
+        <div className="calendar-legend">
+          {[
+            ['journal', 'Journal'],
+            ['task', 'Task due'],
+            ['done', 'Completed'],
+            ['late', 'Overdue'],
+          ].map(([key, label]) => (
+            <span key={key}>
+              <i className={'legend-' + key} />
+              {label}
+            </span>
+          ))}
+        </div>
+      </section>
+      <section className="calendar-agenda">
+        <span className="eyebrow">{format(date, 'MMMM yyyy')}</span>
+        <h2>{format(date, 'EEEE, d')}</h2>
+        {entry && (
+          <div className="agenda-mood">
+            <MoodFace mood={entry.mood} />
+            <span>{moodMeta(entry.mood).label}</span>
+          </div>
+        )}
+        {scheduled.map((t) => (
+          <Link
+            key={t.id}
+            className="agenda-task"
+            to={'/app/journey/goals/' + t.goal}
+          >
+            <strong>
+              {t.completion_date && <Check size={15} />} {t.title}
+            </strong>
+            <small>{deadlineLabel(t.deadline)}</small>
+          </Link>
+        ))}
+        {journalReady && tasksReady && !entry && !scheduled.length && (
+          <p>No reflections or commitments for this day.</p>
+        )}
+        {(entry || journalReady) && (
+          <Link
+            className="button button-secondary"
+            to={
+              entry ? '/app/entries/' + entry.id : '/app/today?date=' + selected
+            }
+          >
+            {entry ? 'Read reflection' : 'Write a reflection'}
+            <ArrowUpRight size={16} />
+          </Link>
+        )}
+      </section>
+    </div>
+  )
 }

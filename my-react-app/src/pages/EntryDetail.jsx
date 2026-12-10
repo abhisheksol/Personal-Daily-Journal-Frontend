@@ -10,8 +10,9 @@ import { EmptyState } from '../components/ui/States'
 import { useToast } from '../components/ui/Toast'
 const SECTIONS = [['went_well','What went well'],['best_moment','The best moment'],['learned_today','What I learned'],['went_bad','What felt difficult'],['improve_tomorrow','A thought for tomorrow']]
 export default function EntryDetail() {
-  const { id } = useParams(); const { entries, remove } = useJournal(); const navigate = useNavigate(); const toast = useToast(); const [confirm, setConfirm] = useState(false)
+  const { id } = useParams(); const { entries, remove, loading, error } = useJournal(); const navigate = useNavigate(); const toast = useToast(); const [confirm, setConfirm] = useState(false)
   const entry = entries.find((e) => String(e.id) === id)
+  if (!entry && (loading || error)) return <section className="page"><h1>Your reflection</h1><p role="status">{loading ? 'Loading reflection…' : 'Your reflection could not be loaded.'}</p></section>
   if (!entry) return <div className="page"><EmptyState title="This page is quiet" text="We couldn't find that reflection. It may have been removed." action={() => navigate('/app/history')} actionLabel="Back to history" /></div>
   const parsedDate = parseISO(entry.date || '')
   if (!isValid(parsedDate)) return <div className="page"><EmptyState title="This date is unclear" text="We couldn't read the date attached to this reflection." action={() => navigate('/app/history')} actionLabel="Back to history" /></div>

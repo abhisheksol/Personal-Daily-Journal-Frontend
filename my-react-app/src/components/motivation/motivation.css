@@ -1,0 +1,352 @@
+.motivation-card {
+  --scene-sky: #ebc88c;
+  position: relative;
+  min-width: 0;
+  border-radius: 28px;
+  background: var(--scene-sky);
+  color: #283c30;
+  isolation: isolate;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+:root[data-theme='dark'] .motivation-card {
+  --scene-sky: #bdae85;
+  color: #1e3129;
+}
+.scene-meta,
+.motivation-card footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0 clamp(1rem, 3vw, 1.8rem);
+}
+.scene-meta {
+  padding-top: 0.7rem;
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.motivation-card h2 {
+  font: 500 clamp(1.55rem, 3vw, 2.65rem)/1.08 var(--display-font);
+  letter-spacing: -0.035em;
+  margin: 0.3rem clamp(1rem, 3vw, 1.8rem) 1.1rem;
+  max-width: 21ch;
+  color: inherit;
+}
+.scene-buttons {
+  display: flex;
+}
+.motivation-card button {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  cursor: pointer;
+}
+.motivation-card button:hover {
+  background: #ffffff38;
+}
+.motivation-card button svg {
+  width: 18px;
+}
+.story-art {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-top: auto;
+}
+.motivation-card footer {
+  background: #344e40;
+  color: #fff3da;
+  min-height: 48px;
+  padding-block: 0.2rem;
+}
+.motivation-card footer strong {
+  font-size: 0.85rem;
+}
+.motivation-card footer small {
+  display: block;
+}
+.story-art .blink,
+.story-art .hold,
+.story-art .let-go,
+.story-art .tire,
+.story-art .star-shine,
+.story-art .upper-sand,
+.story-art .lower-sand,
+.story-art .tree-grow,
+.story-art .balance-left,
+.story-art .balance-right {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.story-art .blink {
+  animation: blink 5.1s infinite;
+}
+.hold {
+  animation: breathe 4s ease-in-out infinite;
+}
+.let-go {
+  animation: release 10s ease-in-out infinite;
+}
+.tire {
+  animation: fatigue 10s ease-in-out infinite;
+}
+.story-art .let-go,
+.story-art .tire {
+  transform-origin: top center;
+}
+.climb {
+  animation: climb 11s linear infinite;
+}
+.choose {
+  animation: choose 10s ease-in-out infinite;
+}
+.star-shine {
+  animation: shine 3s ease-in-out infinite alternate;
+}
+.sandfall {
+  animation: sand-stream 1.3s linear infinite;
+}
+.upper-sand {
+  animation: drain 9s ease-in-out infinite;
+}
+.lower-sand {
+  animation: fill-sand 9s ease-in-out infinite;
+}
+.tree-grow {
+  animation: sprout 10s ease-in-out infinite;
+}
+.story-art .tree-grow,
+.story-art .lower-sand {
+  transform-origin: bottom center;
+}
+.approach {
+  animation: approach 10s ease-in-out infinite;
+}
+.carry {
+  animation: carry 10s ease-in-out infinite;
+}
+.balance-left,
+.balance-right {
+  animation: balance 10s ease-in-out infinite;
+}
+.balance-right {
+  animation-direction: reverse;
+}
+@keyframes blink {
+  0%,
+  43%,
+  48%,
+  100% {
+    transform: scaleY(1);
+  }
+  46% {
+    transform: scaleY(0.12);
+  }
+}
+@keyframes breathe {
+  50% {
+    transform: translateY(1.4px) rotate(1deg);
+  }
+}
+@keyframes release {
+  0%,
+  100% {
+    transform: rotate(0);
+    opacity: 1;
+  }
+  25% {
+    transform: rotate(9deg);
+  }
+  40% {
+    transform: rotate(-12deg);
+  }
+  60%,
+  85% {
+    transform: translateY(51px) rotate(7deg);
+  }
+  93% {
+    opacity: 0;
+  }
+  94% {
+    transform: none;
+    opacity: 0;
+  }
+}
+@keyframes fatigue {
+  0%,
+  100% {
+    transform: rotate(0);
+  }
+  24% {
+    transform: translateY(-10px) rotate(-6deg);
+  }
+  54% {
+    transform: rotate(6deg);
+  }
+  78% {
+    transform: rotate(-16deg) scaleY(1.08);
+  }
+}
+@keyframes climb {
+  0%,
+  100% {
+    transform: translate(0);
+    opacity: 1;
+  }
+  15% {
+    transform: translate(59px, -25px);
+  }
+  30% {
+    transform: translate(118px, -50px);
+  }
+  38% {
+    transform: translate(92px, -44px);
+  }
+  55% {
+    transform: translate(178px, -75px);
+  }
+  74%,
+  88% {
+    transform: translate(296px, -125px);
+    opacity: 1;
+  }
+  94% {
+    transform: translate(296px, -125px);
+    opacity: 0;
+  }
+  95% {
+    transform: none;
+    opacity: 0;
+  }
+}
+@keyframes choose {
+  0%,
+  100% {
+    transform: none;
+    opacity: 1;
+  }
+  22% {
+    transform: translate(-9px, -4px) rotate(-4deg);
+  }
+  76%,
+  88% {
+    transform: translate(135px, -68px) scale(0.78);
+    opacity: 1;
+  }
+  94% {
+    opacity: 0;
+  }
+  95% {
+    transform: none;
+    opacity: 0;
+  }
+}
+@keyframes shine {
+  to {
+    opacity: 0.63;
+  }
+}
+@keyframes sand-stream {
+  to {
+    stroke-dashoffset: -24;
+  }
+}
+@keyframes drain {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  82%,
+  90% {
+    transform: scale(0.35);
+  }
+}
+@keyframes fill-sand {
+  0%,
+  100% {
+    transform: scale(0.5);
+  }
+  82%,
+  90% {
+    transform: scale(1);
+  }
+}
+@keyframes sprout {
+  0%,
+  100% {
+    transform: scale(0.13, 0.09);
+  }
+  35% {
+    transform: scale(0.44, 0.62);
+  }
+  76%,
+  92% {
+    transform: scale(1);
+  }
+}
+@keyframes approach {
+  0%,
+  100% {
+    transform: none;
+    opacity: 1;
+  }
+  78%,
+  89% {
+    transform: translate(171px, -12px) rotate(3deg);
+    opacity: 1;
+  }
+  94% {
+    opacity: 0;
+  }
+  95% {
+    transform: none;
+    opacity: 0;
+  }
+}
+@keyframes carry {
+  0%,
+  38%,
+  100% {
+    transform: none;
+    opacity: 1;
+  }
+  75%,
+  88% {
+    transform: translate(66px, -5px);
+    opacity: 1;
+  }
+  94% {
+    opacity: 0;
+  }
+  95% {
+    transform: none;
+    opacity: 0;
+  }
+}
+@keyframes balance {
+  0%,
+  100% {
+    transform: rotate(12deg);
+  }
+  15% {
+    transform: rotate(-16deg);
+  }
+  38%,
+  85% {
+    transform: rotate(0);
+  }
+}
+.story-art[data-playing='false'] * {
+  animation-play-state: paused;
+}
+@media (prefers-reduced-motion: reduce) {
+  .story-art * {
+    animation: none !important;
+  }
+}

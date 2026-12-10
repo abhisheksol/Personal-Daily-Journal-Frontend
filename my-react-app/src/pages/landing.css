@@ -1,0 +1,120 @@
+.front-page {
+  max-width: 1280px;
+  min-height: 100vh;
+  margin: auto;
+  padding: 0 clamp(1rem, 5vw, 4rem);
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+.front-nav,
+.front-page footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1.15rem 0;
+}
+.front-cover {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: clamp(1rem, 5vw, 5rem);
+  align-items: center;
+  padding: clamp(2.1rem, 7vw, 6rem) 0;
+}
+.front-cover h1 {
+  font: 600 clamp(2.2rem, 4.6vw, 4.4rem)/1.07 var(--body-font);
+  letter-spacing: -0.06em;
+  margin: 0;
+}
+.front-cover em {
+  font-family: var(--display-font);
+  font-weight: 400;
+}
+.front-cover p {
+  max-width: 45ch;
+  margin: 1.2rem 0 1.6rem;
+  color: var(--muted);
+}
+.front-cover figure {
+  border-radius: 45% 45% 24px 24px;
+  background: var(--peach-card);
+  margin: 0;
+  overflow: hidden;
+  display: flex;
+  align-items: end;
+  padding-top: 14%;
+}
+.front-cover svg {
+  display: block;
+  max-width: 100%;
+}
+.front-cover figure svg {
+  width: 100%;
+  height: auto;
+}
+.front-moments {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+}
+.front-moments article {
+  border-radius: 24px;
+  padding: clamp(1rem, 3vw, 2rem);
+  color: #332d26;
+}
+.front-sun {
+  background: var(--peach-card);
+}
+.front-book {
+  background: var(--lilac-card);
+}
+.front-sprout {
+  background: var(--sage-card);
+}
+.front-moments svg {
+  width: 74px;
+}
+.front-moments h2 {
+  font: 650 clamp(1.25rem, 2.5vw, 1.7rem)/1.12 var(--body-font);
+  letter-spacing: -0.045em;
+  margin: 0.5rem 0;
+}
+.front-moments p {
+  margin: 0;
+  max-width: 36ch;
+}
+.front-page footer {
+  margin: 2rem 0 0;
+  border-top: 1px solid var(--border);
+  font-size: 0.85rem;
+}
+.front-page footer a {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 44px;
+}
+@media (max-width: 700px) {
+  .front-cover,
+  .front-moments {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .front-cover figure {
+    padding: 0;
+    border-radius: 24px;
+  }
+  .front-moments article {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 65px;
+    column-gap: 0.75rem;
+  }
+  .front-moments article svg {
+    grid-row: 1/3;
+    grid-column: 2;
+    width: 100%;
+    align-self: center;
+  }
+  .front-moments h2 {
+    margin: 0.2rem 0 0.4rem;
+  }
+}

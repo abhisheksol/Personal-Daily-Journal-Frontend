@@ -1,6 +1,6 @@
 import { lazy, Suspense } from 'react'
 import { NotificationProvider } from './components/notifications/Notifications'
-import { useLocation, Navigate, Route, Routes } from 'react-router-dom'
+import { useLocation, useParams, Navigate, Route, Routes } from 'react-router-dom'
 import { AnimatePresence } from 'motion/react'
 import { useAuth } from './context/AuthContext'
 import { PageLoader } from './components/ui/States'
@@ -16,16 +16,18 @@ const CalendarPage = lazy(() => import('./pages/CalendarPage'))
 const EntryDetail = lazy(() => import('./pages/EntryDetail'))
 const Insights = lazy(() => import('./pages/Insights'))
 const Settings = lazy(() => import('./pages/Settings'))
-const GrowthDashboard = lazy(() => import('./pages/GrowthDashboard'))
-const Ambitions = lazy(() => import('./pages/Ambitions'))
-const Goals = lazy(() => import('./pages/Goals'))
-const Tasks = lazy(() => import('./pages/Tasks'))
+const Journey = lazy(() => import('./pages/Journey'))
+
+function LegacyJourney({ section }) {
+  const { id } = useParams()
+  return <Navigate replace to={['/app/journey', section, id].filter(Boolean).join('/')} />
+}
 
 function Protected({ children }) {
   const { loading, isAuthenticated } = useAuth()
   const location = useLocation()
   if (loading) return <PageLoader />
-  return isAuthenticated ? children : <Navigate to="/login" state={{ from: location.pathname }} replace />
+  return isAuthenticated ? children : <Navigate to="/login" state={{ from: location.pathname + location.search + location.hash }} replace />
 }
 
 const guarded = (page) => <RouteErrorBoundary>{page}</RouteErrorBoundary>
@@ -37,11 +39,18 @@ export default function App() {
     <Route path="/register" element={guarded(<AuthPage mode="register" />)} />
     <Route path="/app" element={guarded(<Protected><NotificationProvider><AppLayout /></NotificationProvider></Protected>)}>
       <Route index element={guarded(<Dashboard />)} />
-      <Route path="growth" element={guarded(<GrowthDashboard />)} />
-      <Route path="ambitions" element={guarded(<Ambitions />)} />
-      <Route path="ambitions/:id" element={guarded(<Ambitions />)} />
-      <Route path="goals" element={guarded(<Goals />)} />
-      <Route path="tasks" element={guarded(<Tasks />)} />
+      <Route path="journey" element={guarded(<Journey />)} />
+      <Route path="growth" element={<LegacyJourney />} />
+      <Route path="ambitions" element={<LegacyJourney section="ambitions" />} />
+      <Route path="journey/ambitions" element={guarded(<Journey key="ambitions" section="ambitions" />)} />
+      <Route path="ambitions/:id" element={<LegacyJourney section="ambitions" />} />
+      <Route path="journey/ambitions/:id" element={guarded(<Journey key="ambitions/:id" section="ambitions" />)} />
+      <Route path="goals" element={<LegacyJourney section="goals" />} />
+      <Route path="journey/goals" element={guarded(<Journey key="goals" section="goals" />)} />
+      <Route path="goals/:id" element={<LegacyJourney section="goals" />} />
+      <Route path="journey/goals/:id" element={guarded(<Journey key="goals/:id" section="goals" />)} />
+      <Route path="tasks" element={<LegacyJourney section="tasks" />} />
+      <Route path="journey/tasks" element={guarded(<Journey key="tasks" section="tasks" />)} />
       <Route path="today" element={guarded(<TodayJournal />)} />
       <Route path="history" element={guarded(<History />)} />
       <Route path="calendar" element={guarded(<CalendarPage />)} />
