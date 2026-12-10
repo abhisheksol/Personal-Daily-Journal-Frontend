@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useState } from 'react'
 const ThemeContext = createContext(null)
-const readChoice = () => { try { return localStorage.getItem('journal_theme') || 'system' } catch { return 'system' } }
+const readChoice = () => { try { return localStorage.getItem('journal_theme') || 'light' } catch { return 'light' } }
 const resolveTheme = (choice) => choice === 'system'
   ? (window.matchMedia?.('(prefers-color-scheme: light)')?.matches ? 'light' : 'dark')
   : choice
