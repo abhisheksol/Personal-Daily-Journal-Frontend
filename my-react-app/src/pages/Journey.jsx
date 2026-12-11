@@ -16,6 +16,7 @@ import { useAuth } from '../context/AuthContext'
 import { useGrowth } from '../context/GrowthContext'
 import { useToast } from '../components/ui/Toast'
 import TaskCatalog from '../components/journey/TaskCatalog'
+import AmbitionWorkspace, { Milestone, readableStatus } from '../components/journey/AmbitionWorkspace'
 import JourneyEditor from '../components/journey/JourneyEditor'
 import { growthApi } from '../api/growthApi'
 import { coverOf, isDone, progressForGoal } from '../utils/growthUtils'
@@ -185,11 +186,14 @@ export default function Journey({ section = 'ambitions' }) {
     />
   )
   const goalRow = (g) => (
-    <GoalLink
+    <Milestone
       key={g.id}
       goal={g}
       tasks={tasksByGoal.get(String(g.id)) || []}
       ready={ready('tasks')}
+      groups={taskGroups.filter(group=>same(group.goal,g.id))}
+      taskRow={taskRow}
+      add={add}
     />
   )
   const add = (kind, parent, label) => (
@@ -313,7 +317,7 @@ export default function Journey({ section = 'ambitions' }) {
                       <Compass className="vision-monogram" aria-hidden="true" />
                     )}
                     <div>
-                      <small>{a.status?.replaceAll('_', ' ')}</small>
+                      <small>{readableStatus(a.status)}</small>
                       <h3>{a.title}</h3>
                     </div>
                   </Link>
@@ -397,101 +401,14 @@ export default function Journey({ section = 'ambitions' }) {
           {focus}
         </>
       )}
-      {ambition && (
-        <>
-          <header
-            className="journey-cover detail"
-            style={{
-              '--cover':
-                'url("' +
-                (coverOf(ambition)?.image_url || '/journey-mountains.jpg') +
-                '")',
-            }}
-          >
-            <div>
-              <span className="eyebrow">Ambition</span>
-              <h1>{ambition.title}</h1>
-              <p>{ambition.motivation}</p>
-            </div>
-          </header>
-          <section className="journey-section">
-            <h2>Behind this ambition</h2>
-            <p>{ambition.description}</p>
-            <small>
-              {[
-                ambition.status?.replaceAll('_', ' '),
-                ambition.achivement_date,
-                ambition.reminder_enabled ? 'Reminders on' : 'Reminders off',
-              ]
-                .filter(Boolean)
-                .join(' · ')}
-            </small>
-            <div className="journey-actions">
-              <button
-                onClick={() => edit({ kind: 'ambitions', record: ambition })}
-              >
-                Edit ambition
-              </button>
-              <button
-                onClick={() =>
-                  edit({ kind: 'ambitions', record: ambition, remove: true })
-                }
-              >
-                Delete ambition
-              </button>
-            </div>
-          </section>
-          <section className="journey-section">
-            <div className="section-title">
-              <h2>Connected goals</h2>
-              {add('goals', { ambition: id }, 'Add goal')}
-            </div>
-            {goals.filter((g) => linked(g, id)).map(goalRow)}
-            {ready('goals') && !goals.some((g) => linked(g, id)) && (
-              <p>Add a milestone to start planning.</p>
-            )}
-          </section>
-          <section className="journey-section">
-            <div className="section-title">
-              <h2>Vision images</h2>
-              {add(
-                'images',
-                { ambition: id, first: !ambition.images?.length },
-                'Add image',
-              )}
-            </div>
-            <div className="vision-grid">
-              {ambition.images?.map((im) => (
-                <figure key={im.id}>
-                  <img src={im.image_url} alt={im.caption || ambition.title} />
-                  <figcaption>{im.caption}</figcaption>
-                  <div className="journey-actions">
-                    <button
-                      onClick={() => edit({ kind: 'images', record: im })}
-                    >
-                      Edit caption
-                    </button>
-                    <button
-                      onClick={() =>
-                        edit({ kind: 'images', record: im, remove: true })
-                      }
-                    >
-                      Remove image
-                    </button>
-                  </div>
-                </figure>
-              ))}
-            </div>
-          </section>
-        </>
-      )}
+      {ambition && <AmbitionWorkspace ambition={ambition} goals={goals.filter(g=>linked(g,id))} tasks={tasks} taskGroups={taskGroups} ready={ready} edit={edit} add={add} taskRow={taskRow} refresh={refresh}/>}
       {section === 'goals' && !id && (
         <>
           <div className="section-title">
             <h1>All goals</h1>
             {ambitions.length > 0 && add('goals', {}, 'Add goal')}
           </div>
-          {goals.map(goalRow)}
+          <div className="milestone-grid">{goals.map(goalRow)}</div>
           {ready('goals') && !goals.length && (
             <p>
               Your milestones will appear here. Start with an ambition in your
@@ -501,7 +418,7 @@ export default function Journey({ section = 'ambitions' }) {
         </>
       )}
       {goal && (
-        <>
+        <div className="goal-workspace">
           <header className="journey-section">
             <span className="eyebrow">Goal</span>
             <h1>{goal.title}</h1>
@@ -549,6 +466,7 @@ export default function Journey({ section = 'ambitions' }) {
                       .map(taskRow)}
                     <div className="journey-actions">
                       {add('tasks', { goal: id, group: group.id }, 'Add task')}
+                      <button onClick={() => edit({kind:'taskGroups',record:group})}>Edit group</button>
                       <button
                         onClick={() =>
                           edit({
@@ -574,7 +492,7 @@ export default function Journey({ section = 'ambitions' }) {
               .filter((t) => same(t.goal, id) && !t.task_group)
               .map(taskRow)}
           </section>
-        </>
+        </div>
       )}
       {allTasks && (
         <>
