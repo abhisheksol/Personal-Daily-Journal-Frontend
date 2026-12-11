@@ -21,3 +21,8 @@ export const calculateStats = (entries) => {
   const moods = monthEntries.reduce((a, e) => ({ ...a, [e.mood]: (a[e.mood] || 0) + 1 }), {})
   return { total: unique.length, currentStreak, longestStreak, monthCount: monthEntries.length, frequentMood: Object.entries(moods).sort((a, b) => b[1] - a[1])[0]?.[0] || '—' }
 }
+
+// The current Django serializer omits id. Date links are read-only fallbacks,
+// never substituted for the primary key in update/delete API calls.
+export const hasEntryId = (entry) => entry?.id !== undefined && entry?.id !== null && String(entry.id).trim() !== ''
+export const entryPath = (entry) => hasEntryId(entry) ? `/app/entries/${encodeURIComponent(entry.id)}` : `/app/entries/date/${encodeURIComponent(entry.date)}`

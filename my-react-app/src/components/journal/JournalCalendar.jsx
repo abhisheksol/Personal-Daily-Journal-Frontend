@@ -1,3 +1,4 @@
+import { entryPath } from '../../utils/journalUtils'
 import { useMemo, useState } from 'react'
 import {
   addMonths,
@@ -165,7 +166,7 @@ export default function JournalCalendar({
           <Link
             className="button button-secondary"
             to={
-              entry ? '/app/entries/' + entry.id : '/app/today?date=' + selected
+              entry ? entryPath(entry) : '/app/today?date=' + selected
             }
           >
             {entry ? 'Read reflection' : 'Write a reflection'}

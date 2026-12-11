@@ -6,7 +6,7 @@ const JournalContext = createContext(null)
 export function JournalProvider({ children }) {
   const { isAuthenticated } = useAuth()
   const [entries, setEntries] = useState([])
-  const [loading, setLoading] = useState(false)
+  const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const refresh = useCallback(async () => {
     if (!isAuthenticated) return
@@ -16,7 +16,7 @@ export function JournalProvider({ children }) {
       setEntries(Array.isArray(result) ? result.filter((entry) => entry && typeof entry === 'object' && typeof entry.date === 'string' && isValid(parseISO(entry.date))) : [])
     } catch (e) { setError(e) } finally { setLoading(false) }
   }, [isAuthenticated])
-  useEffect(() => { if (isAuthenticated) refresh(); else setEntries([]) }, [isAuthenticated, refresh])
+  useEffect(() => { if (isAuthenticated) refresh(); else { setEntries([]); setLoading(true); setError('') } }, [isAuthenticated, refresh])
   const save = async (entry, payload) => {
     const existing = entry || entries.find((item) => item.date === payload.date)
     const saved = existing ? await journalApi.update(existing.id, payload) : await journalApi.create(payload)

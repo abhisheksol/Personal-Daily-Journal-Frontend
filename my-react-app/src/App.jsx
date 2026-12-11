@@ -54,6 +54,7 @@ export default function App() {
       <Route path="today" element={guarded(<TodayJournal />)} />
       <Route path="history" element={guarded(<History />)} />
       <Route path="calendar" element={guarded(<CalendarPage />)} />
+      <Route path="entries/date/:date" element={guarded(<EntryDetail />)} />
       <Route path="entries/:id" element={guarded(<EntryDetail />)} />
       <Route path="insights" element={guarded(<Insights />)} />
       <Route path="settings" element={guarded(<Settings />)} />

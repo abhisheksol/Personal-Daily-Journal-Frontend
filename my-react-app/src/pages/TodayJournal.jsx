@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { format, isValid, parseISO } from 'date-fns'
-import { Save } from 'lucide-react'
+import { Save, Sparkles } from 'lucide-react'
 import {
   Link,
   useLocation,
@@ -8,11 +8,14 @@ import {
   useSearchParams,
 } from 'react-router-dom'
 import { motion } from 'motion/react'
+import useJournalImprovement from '../hooks/useJournalImprovement'
+import AIWritingLoader from '../components/journal/AIWritingLoader'
+import '../components/journal/writing.css'
 import ReflectionField from '../components/journal/ReflectionField'
 import MoodSelector from '../components/journal/MoodSelector'
 import { Button } from '../components/ui/Button'
 import { useJournal } from '../context/JournalContext'
-import { localDateKey } from '../utils/journalUtils'
+import { localDateKey, hasEntryId } from '../utils/journalUtils'
 import { getApiError } from '../api/axiosClient'
 import { useToast } from '../components/ui/Toast'
 import { useGrowth } from '../context/GrowthContext'
@@ -98,15 +101,19 @@ export default function TodayJournal() {
   const existing = entries.find((entry) => entry.date === dateKey)
   const toast = useToast()
   const [form, setForm] = useState(blank)
+  const ai = useJournalImprovement(form, setForm, dateKey)
   const [initial, setInitial] = useState(blank)
   const [saving, setSaving] = useState(false)
   const [moodError, setMoodError] = useState('')
 
+  const hydratedDate = useRef(null)
   useEffect(() => {
+    if (loading || hydratedDate.current === dateKey) return
+    hydratedDate.current = dateKey
     const data = entryToForm(existing)
     setForm(data)
     setInitial(data)
-  }, [existing, dateKey])
+  }, [existing, dateKey, loading])
 
   const dirty = useMemo(
     () => JSON.stringify(form) !== JSON.stringify(initial),
@@ -171,7 +178,7 @@ export default function TodayJournal() {
     try {
       const saved = await save(existing, { ...form, date: dateKey })
       const data = entryToForm(saved)
-      setForm(data)
+      setForm(current => Object.fromEntries(Object.keys(data).map(key => [key, current[key] === form[key] ? data[key] : current[key]])))
       setInitial(data)
       toast('Another page of your story, safely kept.')
     } catch (error) {
@@ -250,10 +257,24 @@ export default function TodayJournal() {
           <motion.span animate={{ width: `${progress}%` }} />
         </div>
       </div>
+      <section className="ai-journal-bar" aria-label="Writing companion">
+        <div><span className="eyebrow">A thoughtful second look</span><p>Your story. Your words. A little more clarity.</p><small>Only sent to external AI when you ask. Nothing is saved automatically.</small></div>
+        <button type="button" className="button button-secondary" disabled={Boolean(ai.pending) || !FIELDS.some(([key]) => form[key].trim())} onClick={() => ai.run()}><Sparkles size={16}/> Improve my journal</button>
+        {Object.keys(ai.suggestions).length > 0 && <div className="ai-review-actions"><span>{Object.keys(ai.suggestions).length} suggestions to review</span><button type="button" onClick={() => ai.setActive(Object.keys(ai.suggestions)[0])}>Review remaining</button><button type="button" disabled={Boolean(ai.pending) || !Object.entries(ai.suggestions).some(([key, suggestion]) => form[key] === suggestion.original)} onClick={() => ai.accept(Object.keys(ai.suggestions))}>Accept all unchanged paragraphs</button></div>}
+        {ai.pending === 'all' && <AIWritingLoader onCancel={ai.cancel}/>}
+        {ai.message && <p className="ai-message" role="status">{ai.message}</p>}
+        {ai.error && <p className="form-error" role="alert">{ai.error} <button type="button" onClick={ai.retry}>Try again</button></p>}
+      </section>
+      <Modal open={ai.consent !== null} title="A second pair of eyes, with your permission" confirmLabel="Send to AI" onClose={() => ai.setConsent(null)} onConfirm={ai.approve}>
+        <div className="ai-consent-copy"><p>{ai.consent === 'all' ? 'Your five supported reflection sections' : 'Only your selected paragraph'}, along with the journal date and mood, will be sent to the external Journal AI service and processed through OpenRouter and its AI model provider.</p><p>Their data policies apply; we cannot promise zero retention. You can cancel and keep writing without AI. Suggestions never replace or save your words unless you choose to do so.</p></div>
+      </Modal>
+      {existing && !hasEntryId(existing) && <p className="form-error" role="status">The journal API omitted this entry's ID. You can review your words, but saving changes requires the backend to expose the ID.</p>}
       <form onSubmit={submit} className="journal-form">
         {FIELDS.map(([key, title, description, placeholder], index) => (
           <ReflectionField
             key={key}
+            field={key}
+            ai={ai}
             index={index + 1}
             title={title}
             description={description}
@@ -274,13 +295,13 @@ export default function TodayJournal() {
               <strong>
                 {existing ? 'Update this story' : 'Keep this day'}
               </strong>
-              <small>Your reflection stays private to you.</small>
+              <small>Saved to your journal account when you choose.</small>
             </span>
           </div>
           <Button
             type="submit"
             loading={saving}
-            disabled={!dirty && Boolean(existing)}
+            disabled={(!dirty && Boolean(existing)) || (Boolean(existing) && !hasEntryId(existing))}
           >
             {saving
               ? 'Keeping your page…'
