@@ -1,11 +1,8 @@
 import { useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { motion } from 'motion/react'
 import {
   ArrowLeft,
-  ArrowUpRight,
   Check,
-  ChevronRight,
   Circle,
   Compass,
   Pencil,
@@ -16,10 +13,14 @@ import { useAuth } from '../context/AuthContext'
 import { useGrowth } from '../context/GrowthContext'
 import { useToast } from '../components/ui/Toast'
 import TaskCatalog from '../components/journey/TaskCatalog'
-import AmbitionWorkspace, { Milestone, readableStatus } from '../components/journey/AmbitionWorkspace'
+import AmbitionWorkspace, { Milestone } from '../components/journey/AmbitionWorkspace'
 import JourneyEditor from '../components/journey/JourneyEditor'
 import { growthApi } from '../api/growthApi'
-import { coverOf, isDone, progressForGoal } from '../utils/growthUtils'
+import { isDone } from '../utils/growthUtils'
+import JourneyOverview from '../components/journey/JourneyOverview'
+import GoalWorkspace from '../components/journey/GoalWorkspace'
+import { cleanText, durationText } from '../components/journey/journeyPresentation'
+import '../components/journey/overview.css'
 
 import {
   deadlineLabel,
@@ -39,36 +40,6 @@ const labels = {
 }
 const same = (a, b) => String(a) === String(b)
 const linked = (goal, id) => goal.ambition?.some((a) => same(a, id))
-function GoalLink({ goal, tasks, ready, expanded }) {
-  const numeric = goal.progress_type === 'NUMERIC'
-  const percent = Math.round(progressForGoal(goal, tasks))
-  return (
-    <Link className="goal-link" to={base + '/goals/' + goal.id}>
-      <div>
-        <strong>{expanded ? 'Open goal details' : goal.title}</strong>
-        <ChevronRight size={18} />
-      </div>
-      {(ready || numeric) && (
-        <>
-          <span className="progress-line">
-            <motion.i
-              initial={{ scaleX: 0 }}
-              animate={{ scaleX: percent / 100 }}
-            />
-          </span>
-          <small>
-            {numeric
-              ? [goal.current_value, 'of', goal.target_value, goal.unit].join(
-                  ' ',
-                )
-              : percent + '% complete'}
-            {goal.ambition?.length > 1 && ' · Shared goal'}
-          </small>
-        </>
-      )}
-    </Link>
-  )
-}
 function TaskRow({ task, pending, toggle, edit, context }) {
   return (
     <div className="journey-task">
@@ -79,12 +50,12 @@ function TaskRow({ task, pending, toggle, edit, context }) {
         disabled={pending}
         onClick={() => toggle(task)}
       >
-        {pending ? '…' : isDone(task) ? <Check /> : <Circle />}
+        {pending ? '…' : isDone(task) ? <Check className="completion-check" /> : <Circle />}
       </button>
       <div>
         <strong className={isDone(task) ? 'finished' : ''}>{task.title}</strong>
         <small>
-          {[context, deadlineLabel(task.deadline), task.estimated_time]
+          {[context, cleanText(task.deadline) && 'Deadline · ' + deadlineLabel(task.deadline), durationText(task.estimated_time), task.reminder_enabled === true ? 'Reminder on' : '']
             .filter(Boolean)
             .join(' · ')}
         </small>
@@ -132,17 +103,6 @@ export default function Journey({ section = 'ambitions' }) {
       ),
     [tasks],
   )
-  const goalsByAmbition = useMemo(() => {
-    const index = new Map()
-    for (const goal of goals) {
-      for (const id of goal.ambition || []) {
-        const key = String(id)
-        if (!index.has(key)) index.set(key, [])
-        index.get(key).push(goal)
-      }
-    }
-    return index
-  }, [goals])
   const tasksByGoal = useMemo(() => {
     const index = new Map()
     for (const task of ordered) {
@@ -210,22 +170,6 @@ export default function Journey({ section = 'ambitions' }) {
       <ArrowLeft size={16} /> My Journey
     </Link>
   )
-  const focus = (
-    <section id="today-focus" className="journey-section focus-section">
-      <div className="section-title">
-        <h2>Today’s focus</h2>
-        <Link to={base + '/tasks'}>
-          All tasks <ArrowUpRight size={16} />
-        </Link>
-      </div>
-      {due.length > 0 && <h3>Today’s timeline (IST)</h3>}
-      {due.map(taskRow)}
-      {ready('tasks') && !due.length && <p>Your list is clear for today.</p>}
-      <Link className="back-link" to="/app/today">
-        Reflect in your journal <ArrowUpRight size={16} />
-      </Link>
-    </section>
-  )
   return (
     <div className="page journey">
       {gallery ? (
@@ -234,9 +178,9 @@ export default function Journey({ section = 'ambitions' }) {
             <span className="eyebrow">
               <Compass size={16} /> My Journey
             </span>
-            <h1>Your vision board</h1>
+            <h1>A little closer to<br/><em>the life you imagine.</em></h1>
             <p>
-              Welcome back, {user?.firstName || user?.username}.{' '}
+              Welcome back, {user?.firstName || user?.username || 'traveller'}.{' '}
               {ready('tasks')
                 ? due.length
                   ? due.length +
@@ -252,7 +196,7 @@ export default function Journey({ section = 'ambitions' }) {
               <Plus /> Add ambition
             </button>{' '}
             <a className="focus-shortcut" href="#today-focus">
-              Today’s focus ↓
+              Today’s commitments ↓
             </a>
           </div>
           <svg viewBox="0 0 480 220" aria-hidden="true">
@@ -267,9 +211,7 @@ export default function Journey({ section = 'ambitions' }) {
             <Traveller x={239} y={166} size={0.8} />
           </svg>
         </header>
-      ) : (
-        back
-      )}
+      ) : !goal ? back : null}
       {Object.entries(labels).map(
         ([key, label]) =>
           status[key] === 'error' && (
@@ -284,123 +226,7 @@ export default function Journey({ section = 'ambitions' }) {
       {Object.keys(labels).some(
         (k) => !status[k] || status[k] === 'loading',
       ) && <p role="status">Loading your journey…</p>}
-      {gallery && (
-        <>
-          <div className="section-title">
-            <h2>Vision gallery</h2>
-            <Link to={base + '/goals'}>
-              All goals <ArrowUpRight size={16} />
-            </Link>
-          </div>
-          <div className="vision-grid">
-            {ambitions.map((a, index) => {
-              const related = goalsByAmbition.get(String(a.id)) || []
-              const next = ordered.find(
-                (t) => !isDone(t) && related.some((g) => same(g.id, t.goal)),
-              )
-              return (
-                <motion.article
-                  className="vision-card"
-                  key={a.id}
-                  initial={{ opacity: 0, y: 8 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: Math.min(index, 4) * 0.035 }}
-                >
-                  <Link className="vision-art" to={base + '/ambitions/' + a.id}>
-                    {coverOf(a)?.image_url ? (
-                      <img
-                        src={coverOf(a).image_url}
-                        alt={coverOf(a).caption || ''}
-                        loading="lazy"
-                      />
-                    ) : (
-                      <Compass className="vision-monogram" aria-hidden="true" />
-                    )}
-                    <div>
-                      <small>{readableStatus(a.status)}</small>
-                      <h3>{a.title}</h3>
-                    </div>
-                  </Link>
-                  <div className="vision-body">
-                    <p>{a.motivation || a.description}</p>
-                    {ready('goals') && (
-                      <details>
-                        <summary>
-                          {related.length} linked{' '}
-                          {related.length === 1 ? 'goal' : 'goals'}
-                        </summary>
-                        {related.map((g) => {
-                          const goalTasks = tasksByGoal.get(String(g.id)) || []
-                          return (
-                            <details className="inline-milestone" key={g.id}>
-                              <summary>{g.title}</summary>
-                              <GoalLink
-                                goal={g}
-                                tasks={goalTasks}
-                                ready={ready('tasks')}
-                                expanded
-                              />
-                              {taskGroups
-                                .filter((group) => same(group.goal, g.id))
-                                .map((group) => (
-                                  <details key={group.id}>
-                                    <summary>{group.title}</summary>
-                                    {goalTasks
-                                      .filter((t) =>
-                                        same(t.task_group, group.id),
-                                      )
-                                      .map(taskRow)}
-                                    {add(
-                                      'tasks',
-                                      { goal: g.id, group: group.id },
-                                      'Add task',
-                                    )}
-                                  </details>
-                                ))}
-                              {goalTasks
-                                .filter((t) => !t.task_group)
-                                .map(taskRow)}
-                              <div className="journey-actions">
-                                {add('taskGroups', { goal: g.id }, 'Add group')}
-                                {add('tasks', { goal: g.id }, 'Add task')}
-                              </div>
-                            </details>
-                          )
-                        })}
-                      </details>
-                    )}
-                    {next && (
-                      <Link
-                        className="next-step"
-                        to={base + '/goals/' + next.goal}
-                      >
-                        Next · {next.title} <ArrowUpRight size={15} />
-                      </Link>
-                    )}
-                    {add('goals', { ambition: a.id }, 'Add goal')}
-                  </div>
-                </motion.article>
-              )
-            })}
-          </div>
-          {ready('ambitions') && !ambitions.length && (
-            <section className="journey-empty">
-              <Compass />
-              <div>
-                <h3>What would you love to work toward?</h3>
-                <p>Add your first ambition, then give it a milestone.</p>
-              </div>
-            </section>
-          )}
-          {goals.some((g) => !g.ambition?.length) && (
-            <section className="journey-section">
-              <h2>Goals without an ambition</h2>
-              {goals.filter((g) => !g.ambition?.length).map(goalRow)}
-            </section>
-          )}
-          {focus}
-        </>
-      )}
+      {gallery && <JourneyOverview ambitions={ambitions} goals={goals} tasks={ordered} ready={ready} today={today} due={due} add={add} taskRow={taskRow}/>}
       {ambition && <AmbitionWorkspace ambition={ambition} goals={goals.filter(g=>linked(g,id))} tasks={tasks} taskGroups={taskGroups} ready={ready} edit={edit} add={add} taskRow={taskRow} refresh={refresh}/>}
       {section === 'goals' && !id && (
         <>
@@ -417,83 +243,7 @@ export default function Journey({ section = 'ambitions' }) {
           )}
         </>
       )}
-      {goal && (
-        <div className="goal-workspace">
-          <header className="journey-section">
-            <span className="eyebrow">Goal</span>
-            <h1>{goal.title}</h1>
-            <p>{goal.description}</p>
-            <div className="journey-actions">
-              {ambitions
-                .filter((a) => linked(goal, a.id))
-                .map((a) => (
-                  <Link key={a.id} to={base + '/ambitions/' + a.id}>
-                    {a.title} <ArrowUpRight size={15} />
-                  </Link>
-                ))}
-            </div>
-            {(ready('tasks') || goal.progress_type === 'NUMERIC') && (
-              <p>
-                {Math.round(progressForGoal(goal, tasks))}% complete ·{' '}
-                {goal.progress_type === 'NUMERIC'
-                  ? [
-                      goal.current_value,
-                      'of',
-                      goal.target_value,
-                      goal.unit,
-                    ].join(' ')
-                  : 'Measured by completed tasks'}
-              </p>
-            )}
-          </header>
-          <section className="journey-section">
-            <div className="section-title">
-              <h2>Task groups</h2>
-              {add('taskGroups', { goal: id }, 'Add group')}
-            </div>
-            {taskGroups
-              .filter((g) => same(g.goal, id))
-              .sort((a, b) => a.position - b.position)
-              .map((group) => (
-                <details className="group-branch" key={group.id}>
-                  <summary>{group.title}</summary>
-                  <div>
-                    <p>{group.description}</p>
-                    {ordered
-                      .filter(
-                        (t) => same(t.task_group, group.id) && same(t.goal, id),
-                      )
-                      .map(taskRow)}
-                    <div className="journey-actions">
-                      {add('tasks', { goal: id, group: group.id }, 'Add task')}
-                      <button onClick={() => edit({kind:'taskGroups',record:group})}>Edit group</button>
-                      <button
-                        onClick={() =>
-                          edit({
-                            kind: 'taskGroups',
-                            record: group,
-                            remove: true,
-                          })
-                        }
-                      >
-                        Delete group
-                      </button>
-                    </div>
-                  </div>
-                </details>
-              ))}
-          </section>
-          <section className="journey-section">
-            <div className="section-title">
-              <h2>Tasks under this goal</h2>
-              {add('tasks', { goal: id }, 'Add task')}
-            </div>
-            {ordered
-              .filter((t) => same(t.goal, id) && !t.task_group)
-              .map(taskRow)}
-          </section>
-        </div>
-      )}
+      {goal && <GoalWorkspace goal={goal} ambitions={ambitions} tasks={tasksByGoal.get(String(goal.id)) || []} groups={taskGroups.filter(g=>same(g.goal,goal.id))} ready={ready} add={add} edit={edit} taskRow={task => <TaskRow key={task.id} task={task} edit={edit} toggle={toggle} pending={pending.has(task.id)}/>}/>}
       {allTasks && (
         <>
           <div className="section-title">
@@ -529,7 +279,7 @@ export default function Journey({ section = 'ambitions' }) {
               ['ambitions', 'goals'].includes(editor.kind) &&
               result?.id
             )
-              navigate(base + '/' + editor.kind + '/' + result.id)
+              navigate(base + '/' + editor.kind + '/' + result.id, { state: { ambitionId: editor.parent?.ambition } })
           }}
         />
       )}
