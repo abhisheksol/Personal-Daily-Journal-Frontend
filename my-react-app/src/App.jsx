@@ -13,6 +13,7 @@ const Dashboard = lazy(() => import('./pages/Dashboard'))
 const TodayJournal = lazy(() => import('./pages/TodayJournal'))
 const History = lazy(() => import('./pages/History'))
 const CalendarPage = lazy(() => import('./pages/CalendarPage'))
+const EditJournal = lazy(() => import('./pages/EditJournal'))
 const EntryDetail = lazy(() => import('./pages/EntryDetail'))
 const Insights = lazy(() => import('./pages/Insights'))
 const Settings = lazy(() => import('./pages/Settings'))
@@ -55,6 +56,7 @@ export default function App() {
       <Route path="history" element={guarded(<History />)} />
       <Route path="calendar" element={guarded(<CalendarPage />)} />
       <Route path="entries/date/:date" element={guarded(<EntryDetail />)} />
+      <Route path="entries/:id/edit" element={guarded(<EditJournal />)} />
       <Route path="entries/:id" element={guarded(<EntryDetail />)} />
       <Route path="insights" element={guarded(<Insights />)} />
       <Route path="settings" element={guarded(<Settings />)} />

@@ -76,8 +76,10 @@ const entryToForm = (entry) =>
       }
     : { ...blank }
 
-export default function TodayJournal() {
-  const { entries, save, loading, error } = useJournal()
+export default function TodayJournal({ editingEntry }) {
+  const { entries, save, loading: historyLoading, error: historyError } = useJournal()
+  const loading = !editingEntry && historyLoading
+  const error = !editingEntry && historyError
   const { tasks, status, now } = useGrowth()
   const [params] = useSearchParams()
   const location = useLocation()
@@ -88,7 +90,7 @@ export default function TodayJournal() {
     if (prompt >= 1 && prompt <= FIELDS.length)
       document.getElementById('field-' + prompt)?.focus()
   }, [prompt, location.key, loading])
-  const requestedDate = params.get('date')
+  const requestedDate = editingEntry?.date || params.get('date')
   const parsedRequest =
     requestedDate && /^\d{4}-\d{2}-\d{2}$/.test(requestedDate)
       ? parseISO(requestedDate)
@@ -98,7 +100,7 @@ export default function TodayJournal() {
   const displayDate = parseISO(dateKey)
   const isToday = dateKey === localDateKey()
   const execution = tasks.filter((task) => taskDay(task.deadline) === dateKey)
-  const existing = entries.find((entry) => entry.date === dateKey)
+  const existing = editingEntry || entries.find((entry) => entry.date === dateKey)
   const toast = useToast()
   const [form, setForm] = useState(blank)
   const ai = useJournalImprovement(form, setForm, dateKey)
@@ -170,6 +172,7 @@ export default function TodayJournal() {
 
   const submit = async (event) => {
     event.preventDefault()
+    if (saving) return
     if (!form.mood) {
       setMoodError('Choose a mood for your day before saving.')
       return
@@ -196,7 +199,8 @@ export default function TodayJournal() {
           <span className="eyebrow">
             {format(displayDate, 'EEEE, d MMMM yyyy')}
           </span>
-          <h1>{isToday ? 'Today’s reflection' : 'Daily reflection'}</h1>
+          <h1>{editingEntry ? 'Edit your reflection' : isToday ? 'Today’s reflection' : 'Daily reflection'}</h1>
+          {editingEntry && <Link className="back-link" to={`/app/entries/${editingEntry.id}`}>Back to reflection</Link>}
           <Link className="back-link" to="/app/history">
             Journal history ↗
           </Link>

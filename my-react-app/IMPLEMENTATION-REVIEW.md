@@ -1,6 +1,6 @@
 # Writing companion and journal design review
 
-Implemented locally on December 11, 2026. Frontend baseline: `28b7bdf`, matching `origin/main` when inspected. No Django or FastAPI code was modified and nothing was published.
+Implemented locally on December 11, 2026. Frontend baseline: `28b7bdf`, matching `origin/main` when inspected. No Django or FastAPI code was modified The initial implementation was committed separately; the ID-based editing follow-up is described below.
 
 ## AI architecture
 
@@ -36,7 +36,7 @@ Sources inspected:
 - https://github.com/abhisheksol/Personal-Daily-Journal/blob/main/journal/views.py
 - https://github.com/abhisheksol/Personal-Daily-Journal/blob/main/journal/utils/paginated.py
 
-Cards and calendar now use the real ID when available, or a read-only `/app/entries/date/YYYY-MM-DD` link when it is missing. Refresh resolves through the paginated journal list. Ambiguous duplicate dates do not select an arbitrary entry. Missing IDs disable edit/delete and updates, and the API layer refuses undefined IDs. Dates are never passed to a primary-key endpoint. Once Django exposes a read-only `id` in list/create/detail/update responses, normal ID routes and existing edit/delete calls can work. The model does not currently enforce unique dates per user; date fallback cannot resolve duplicate dates.
+Cards and calendar now use the real ID when available, or a read-only `/app/entries/date/YYYY-MM-DD` link when it is missing. Date fallback resolves through the paginated journal list. Known-ID detail routes now call GET /journal/daily-entries/{id}/ directly, independent of history loading. Ambiguous duplicate dates do not select an arbitrary entry. Entries without any known ID disable edit/delete and updates, and the API layer refuses invalid IDs. When the ID is known from the URL, the frontend preserves it even if GET/PATCH responses omit it. Dates are never passed to a primary-key endpoint. Once Django exposes a read-only `id` in list/create/detail/update responses, normal ID routes and existing edit/delete calls can work. The model does not currently enforce unique dates per user; date fallback cannot resolve duplicate dates.
 
 The live AI CORS preflight was checked with Origin `http://127.0.0.1:5174`, POST, and Content-Type on December 11. It returned HTTP 405 with no Access-Control-Allow-Origin. FastAPI must allow the deployed frontend origin and development origins, OPTIONS preflight, POST, Content-Type, and Accept. No public proxy or browser-security workaround was introduced. Live AI success cannot be verified from the browser until this is fixed.
 
@@ -101,3 +101,14 @@ Additional width captures use the same screen-name/width naming scheme. Some ful
 - `src/pages/TodayJournal.jsx`
 - `src/pages/EntryDetail.jsx`
 - `src/pages/AuthPage.jsx`
+
+## Follow-up: ID-based fetching and editing
+
+- `/app/entries/:id` calls `GET /journal/daily-entries/{id}/` with cancellation, loading/error handling, and retry. A visible Edit entry button appears above the reflection; Edit reflection remains below it.
+- `/app/entries/:id/edit` fetches the selected entry directly, preloads the existing editor, and supports refreshing the edit URL. Failed fetches never fall through to a blank create form.
+- Save changes sends `PATCH /journal/daily-entries/{id}/`. The requested ID is retained across GET/PATCH responses that omit it, so repeated updates remain updates. Date and all existing fields are preserved.
+- DELETE uses the same known ID and refreshes history afterward. Updating an entry absent from history refreshes the list instead of creating a duplicate cached row.
+- New files: `src/hooks/useJournalEntry.js`, `src/pages/EditJournal.jsx`. Updated router, journal API/context, detail/editor pages, and browser regression tests.
+- Backend dependency remains limited to discovering IDs from list/create responses: the frontend cannot construct an ID-based link when no ID has ever been provided. Date fallback remains read-only in that case. No backend files were changed.
+
+Follow-up validation: production build, lint, six unit tests, all eight reading/writing viewport checks, missing-ID fallback, delayed-save protection, direct GET/edit-refresh/repeated-PATCH/DELETE with ID-less responses, and fetch-error retry checks passed. Browser API calls use synthetic mocked responses.

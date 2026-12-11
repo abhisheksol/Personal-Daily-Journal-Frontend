@@ -10,6 +10,8 @@ async function setup(page, {authenticated=true, entries=[], theme='light'}={}) {
   await page.route('**/*', async route => {
     const url = new URL(route.request().url())
     if(url.pathname.includes('/api/token/')) return route.fulfill({json:{access:token,refresh:'synthetic-test-token'}})
+    const match = url.pathname.match(/\/journal\/daily-entries\/(\d+)\//)
+    if(match) { const found = entries.find(e => String(e.id) === match[1]); return route.fulfill(found ? {json:found} : {status:404,json:{detail:'Not found'}}) }
     if(url.pathname.includes('/journal/daily-entries/')) return route.fulfill({json:entries})
     if(/\/(ambitions|goals|tasks|task-groups)\//.test(url.pathname)) return route.fulfill({json:[]})
     return route.continue()
@@ -163,6 +165,7 @@ test('saved ID enables edit; new typing survives a delayed save', async ({page})
   await setup(page,{entries:[{...entry,id:7,mood:'Good'}]})
   let release
   await page.route('**/journal/daily-entries/7/',async route=>{
+    if(route.request().method()==='GET') return route.fulfill({json:{...entry,mood:'Good'}})
     const payload = route.request().postDataJSON()
     await new Promise(resolve=>{release=resolve})
     await route.fulfill({json:{...payload,id:7}})
@@ -195,4 +198,50 @@ test('native keyboard editing and mobile short viewport keep controls usable', a
   await expect(page.getByRole('button',{name:'Send to AI'})).toBeInViewport()
   await page.getByRole('button',{name:'Cancel',exact:true}).click()
   await expect(input).toHaveValue('A thought for tomorrow')
+})
+
+test('direct GET and edit refresh work without history or response IDs; repeated PATCH and DELETE use the known ID', async ({page}) => {
+  await setup(page)
+  let stored = {...entry,mood:'Good'}, gets=0, patches=0, deletes=0
+  await page.route('**/journal/daily-entries/42/',async route=>{
+    const method=route.request().method()
+    if(method==='GET') { gets++;return route.fulfill({json:stored}) }
+    if(method==='PATCH') { patches++;stored={...stored,...route.request().postDataJSON()};return route.fulfill({json:stored}) }
+    if(method==='DELETE') { deletes++;return route.fulfill({status:204}) }
+    throw new Error('Unexpected journal method '+method)
+  })
+  await page.goto('/app/entries/42')
+  await expect(page.getByText(entry.went_well)).toBeVisible()
+  expect(gets, 'initial detail GET').toBeGreaterThanOrEqual(1)
+  await page.getByRole('button',{name:'Edit entry',exact:true}).click()
+  await expect(page).toHaveURL('/app/entries/42/edit')
+  await expect(page.locator('#field-1')).toHaveValue(entry.went_well)
+  expect(gets, 'edit route GET').toBeGreaterThanOrEqual(2)
+  await page.reload()
+  await expect(page.locator('#field-1')).toHaveValue(entry.went_well)
+  expect(gets, 'refreshed edit GET').toBeGreaterThanOrEqual(3)
+  for(const text of ['First revision.','Second revision.']) {
+    await page.locator('#field-1').fill(text)
+    await page.getByRole('button',{name:'Save changes'}).click()
+    await expect(page.getByRole('button',{name:'Save changes'})).toBeDisabled()
+  }
+  expect(patches).toBe(2)
+  await page.getByRole('link',{name:'Back to reflection',exact:true}).click()
+  await expect(page).toHaveURL('/app/entries/42')
+  await expect(page.locator('.entry-sheet').getByText('Second revision.',{exact:true})).toBeVisible()
+  await expect.poll(() => gets).toBeGreaterThanOrEqual(4)
+  await page.getByRole('button',{name:'Delete',exact:true}).click()
+  await page.getByRole('button',{name:'Delete reflection',exact:true}).click()
+  await expect(page).toHaveURL('/app/history');expect(deletes).toBe(1)
+})
+
+test('detail fetch failure can retry and edit failure never displays a blank create form',async({page})=>{
+  await setup(page);let failure=true
+  await page.route('**/journal/daily-entries/42/',route=>route.fulfill(failure ? {status:404,json:{detail:'Not found'}} : {json:entry}))
+  await page.goto('/app/entries/42/edit')
+  await expect(page.getByRole('alert')).toContainText('could not be found')
+  await expect(page.locator('#field-1')).toHaveCount(0)
+  failure=false
+  await page.getByRole('button',{name:'Try again'}).click()
+  await expect(page.locator('#field-1')).toHaveValue(entry.went_well)
 })

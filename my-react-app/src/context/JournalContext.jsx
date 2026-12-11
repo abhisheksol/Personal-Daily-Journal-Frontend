@@ -20,10 +20,18 @@ export function JournalProvider({ children }) {
   const save = async (entry, payload) => {
     const existing = entry || entries.find((item) => item.date === payload.date)
     const saved = existing ? await journalApi.update(existing.id, payload) : await journalApi.create(payload)
-    setEntries((current) => existing ? current.map((e) => String(e.id) === String(saved.id) ? saved : e) : [saved, ...current])
+    if (existing && !entries.some(e => e.id != null && String(e.id) === String(saved.id))) {
+      // An ID-less history response cannot safely be merged by primary key.
+      await refresh()
+      return saved
+    }
+    setEntries((current) => {
+      const found = existing && current.some(e => e.id != null && String(e.id) === String(saved.id))
+      return found ? current.map(e => e.id != null && String(e.id) === String(saved.id) ? saved : e) : [saved, ...current]
+    })
     return saved
   }
-  const remove = async (id) => { await journalApi.remove(id); setEntries((e) => e.filter((item) => item.id !== id)) }
+  const remove = async (id) => { await journalApi.remove(id); setEntries((e) => e.filter((item) => String(item.id) !== String(id))); await refresh() }
   const value = useMemo(() => ({ entries, loading, error, refresh, save, remove }), [entries, loading, error, refresh])
   return <JournalContext.Provider value={value}>{children}</JournalContext.Provider>
 }
