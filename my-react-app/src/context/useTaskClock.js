@@ -21,7 +21,7 @@ export default function useTaskClock(tasks) {
       }
       lastCheck.current = current
       setNow(current)
-      timer = setTimeout(check, Math.max(1, next - Date.now()))
+      timer = setTimeout(check, Math.max(1, Math.min(next - Date.now(), 60_000)))
     }
     check()
     document.addEventListener('visibilitychange', check)

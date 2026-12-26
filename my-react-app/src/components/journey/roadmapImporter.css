@@ -29,3 +29,13 @@
 .roadmap-progress p,.roadmap-failure p {margin:0;line-height:1.6;}.roadmap-progress progress {width:100%;height:12px;accent-color:var(--accent)}
 .roadmap-progress small {color:var(--muted)}
 @media(max-width:600px){.roadmap-importer {font-size:.85rem}.roadmap-group-index{display:none}.roadmap-group-body{margin-left:0}.roadmap-group-head{gap:.25rem}.roadmap-footer .button{flex:1}.roadmap-list{max-height:45vh}}
+
+.roadmap-schedule {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.7rem;align-items:end;padding:.8rem;border:1px solid var(--border);border-radius:12px;background:var(--surface-soft);}
+.roadmap-importer .roadmap-schedule input {width:100%;min-width:0;box-sizing:border-box;padding:.55rem .5rem;border:1px solid var(--border);border-radius:9px;background:var(--surface);color:var(--text);font:inherit;}
+.roadmap-schedule-actions {display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;}
+.roadmap-time-fields {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,105px);gap:.55rem;align-items:center;flex:1;min-width:0;}
+.roadmap-time-fields label {font-size:.69rem;font-weight:600;color:var(--muted);}
+.roadmap-time-fields input {width:100%;box-sizing:border-box;padding:.45rem;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--text);font:inherit;}
+.roadmap-task {flex-wrap:wrap;}.roadmap-task > input[type=text] {min-width:160px;}
+.roadmap-warning {padding:.75rem;border-radius:11px;background:color-mix(in srgb,#c58a25 13%,var(--surface));border:1px solid color-mix(in srgb,#c58a25 35%,transparent);line-height:1.55;font-size:.78rem;}
+@media(max-width:600px){.roadmap-schedule{grid-template-columns:minmax(0,1fr)}.roadmap-time-fields{flex-basis:100%}}

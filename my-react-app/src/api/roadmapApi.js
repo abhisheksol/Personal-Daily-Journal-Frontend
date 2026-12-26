@@ -1,7 +1,7 @@
 const baseUrl = (import.meta.env.VITE_AI_GRAMMAR_API_URL || 'https://ai-grammar-service.vercel.app').replace(/\/$/, '')
 
 /** Parse untrusted roadmap text; the AI service returns data only and never writes tasks. */
-export async function parseRoadmap(text, { signal } = {}) {
+export async function parseRoadmap(text, { signal, start_date, target_date, daily_hours } = {}) {
   const controller = new AbortController()
   const timeout = setTimeout(() => controller.abort(), 90000)
   const abort = () => controller.abort()
@@ -13,7 +13,7 @@ export async function parseRoadmap(text, { signal } = {}) {
       credentials: 'omit',
       referrerPolicy: 'no-referrer',
       headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-      body: JSON.stringify({ text }),
+      body: JSON.stringify({ text, start_date, target_date, daily_hours }),
       signal: controller.signal,
     })
     if (!response.ok) {

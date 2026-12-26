@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Check, ChevronDown, ChevronUp, FileText, Minus, Plus, Sparkles, Trash2, WandSparkles } from 'lucide-react'
 import Dialog from '../ui/Dialog'
 import { useGrowth } from '../../context/GrowthContext'
+import { fromIST, istInput, instant } from '../../utils/taskTime'
 import { useAuth } from '../../context/AuthContext'
 import { growthApi } from '../../api/growthApi'
 import { parseRoadmap } from '../../api/roadmapApi'
@@ -49,15 +50,65 @@ function readGeneratedJson(text) {
     return groups.map(group => ({
       title: group.title,
       description: typeof group.description === 'string' ? group.description : '',
-      tasks: group.tasks.map(task => ({ title: task.title })),
+      tasks: group.tasks.map(task => ({ title: task.title, deadline: task.deadline || '', estimated_time: task.estimated_time || '01:00:00' })),
     }))
   } catch { return null }
 }
+const defaultDate = () => istInput(Date.now()).slice(0, 10)
+const normalizeHours = value => {
+  const match = String(value || '').match(/^([0-9]+):([0-5][0-9]):([0-5][0-9])$/)
+  return match ? Number(match[1]) + Number(match[2]) / 60 + Number(match[3]) / 3600 : 1
+}
+const toDuration = value => {
+  const n = Number(value)
+  if (!Number.isFinite(n) || n <= 0) return '01:00:00'
+  const minutes = Math.round(n * 60)
+  return `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}:00`
+}
+const toISTInput = value => {
+  if (!value) return ''
+  if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value)) return value
+  const ms = instant(value)
+  return Number.isFinite(ms) ? istInput(ms) : ''
+}
+const normalizeTask = task => ({
+  ...task,
+  key: task.key || nextKey(),
+  enabled: task.enabled !== false,
+  deadline: toISTInput(task.deadline),
+  estimated_time: /^\d+:\d{2}:\d{2}$/.test(task.estimated_time || '') ? task.estimated_time : '01:00:00',
+})
+function scheduleLocally(groups, { startDate, targetDate, dailyHours }) {
+  if (!startDate || startDate < defaultDate()) throw new Error('Choose a start date of today or later.')
+  if (targetDate && targetDate < startDate) throw new Error('Target date cannot precede the start date.')
+  const capacity = Number(dailyHours)
+  if (!Number.isFinite(capacity) || capacity < 0.5 || capacity > 12) throw new Error('Daily study hours must be between 0.5 and 12.')
+  const first = Date.parse(`${startDate}T20:00:00+05:30`)
+  const begin = first <= Date.now() ? first + 86400000 : first
+  let used = 0
+  let lastDate = ''
+  const scheduled = groups.map(group => ({
+    ...group,
+    tasks: group.tasks.map(task => {
+      const duration = task.estimated_time || '01:00:00'
+      used += normalizeHours(duration)
+      const offset = Math.max(0, Math.ceil((used - 1e-9) / capacity) - 1)
+      const deadline = istInput(begin + offset * 86400000)
+      lastDate = deadline.slice(0, 10)
+      return { ...task, deadline, estimated_time: duration }
+    }),
+  }))
+  const warning = targetDate && lastDate > targetDate
+    ? `At ${capacity} hours per day, the schedule ends on ${lastDate}, after your target date ${targetDate}. Increase study hours or adjust individual deadlines.`
+    : ''
+  return { groups: scheduled, warning }
+}
+
 const normalize = (groups) => groups.map(group => ({
   ...group,
   key: nextKey(),
   enabled: true,
-  tasks: group.tasks.map(task => ({ ...task, key: nextKey(), enabled: true })),
+  tasks: group.tasks.map(task => normalizeTask(task)),
 }))
 const chosenGroups = groups => groups.filter(group => group.enabled).map(group => ({
   ...group,
@@ -84,7 +135,11 @@ export default function RoadmapImporter({ goal, existingGroups, close }) {
   const [text, setText] = useState(initialDraft?.text || '')
   const [draftText, setDraftText] = useState(initialDraft?.text || '')
   const [expiresAt, setExpiresAt] = useState(initialDraft?.expiresAt || 0)
-  const [groups, setGroups] = useState(initialDraft?.groups || [])
+  const [groups, setGroups] = useState(() => (initialDraft?.groups || []).map(group => ({ ...group, tasks: group.tasks.map(normalizeTask) })))
+  const [startDate, setStartDate] = useState(initialDraft?.startDate || defaultDate())
+  const [targetDate, setTargetDate] = useState(initialDraft?.targetDate || '')
+  const [dailyHours, setDailyHours] = useState(initialDraft?.dailyHours || '2')
+  const [scheduleWarning, setScheduleWarning] = useState(initialDraft?.scheduleWarning || '')
   const [interrupted, setInterrupted] = useState(Boolean(initialDraft?.interrupted || ['importing', 'failed'].includes(initialDraft?.stage)))
   const [reviewed, setReviewed] = useState(false)
   const [stage, setStage] = useState(() => initialDraft
@@ -107,8 +162,8 @@ export default function RoadmapImporter({ goal, existingGroups, close }) {
 
   useEffect(() => {
     if (completed.current || !expiresAt) return
-    saveDraft(cacheKey, { text: draftText, groups, expiresAt, stage, progress, failed, error, interrupted })
-  }, [cacheKey, draftText, groups, expiresAt, stage, progress, failed, error, interrupted])
+    saveDraft(cacheKey, { text: draftText, groups, expiresAt, stage, progress, failed, error, interrupted, startDate, targetDate, dailyHours, scheduleWarning })
+  }, [cacheKey, draftText, groups, expiresAt, stage, progress, failed, error, interrupted, startDate, targetDate, dailyHours, scheduleWarning])
 
   useEffect(() => {
     if (!cacheKey || !expiresAt) return
@@ -141,12 +196,21 @@ export default function RoadmapImporter({ goal, existingGroups, close }) {
     const controller = new AbortController()
     abortRef.current = controller
     try {
-      const roadmap = localGroups ? { task_groups: localGroups } : await parseRoadmap(text, { signal: controller.signal })
+      if (startDate < defaultDate()) throw new Error('Start date must be today or later.')
+      if (targetDate && targetDate < startDate) throw new Error('Target date cannot precede start date.')
+      const roadmap = localGroups ? { task_groups: localGroups } : await parseRoadmap(text, { signal: controller.signal, start_date: startDate, target_date: targetDate || null, daily_hours: Number(dailyHours) })
       if (!Array.isArray(roadmap.task_groups) || !roadmap.task_groups.length)
         throw new Error('The AI could not find any tasks in this text. Try adding more detail.')
-      const draft = normalize(roadmap.task_groups)
+      let draft = normalize(roadmap.task_groups)
+      let warning = roadmap.schedule_warning || ''
+      if (localGroups || draft.some(group => group.tasks.some(task => !task.deadline))) {
+        const localSchedule = scheduleLocally(draft, { startDate, targetDate, dailyHours })
+        draft = localSchedule.groups
+        warning = localSchedule.warning
+      }
+      setScheduleWarning(warning)
       const expiry = Date.now() + CACHE_TTL
-      saveDraft(cacheKey, { text, groups: draft, expiresAt: expiry, stage: 'preview', interrupted })
+      saveDraft(cacheKey, { text, groups: draft, expiresAt: expiry, stage: 'preview', interrupted, startDate, targetDate, dailyHours, scheduleWarning: warning })
       setDraftText(text)
       setExpiresAt(expiry)
       setGroups(draft)
@@ -160,9 +224,36 @@ export default function RoadmapImporter({ goal, existingGroups, close }) {
       setBusy(false)
     }
   }
+  function applySchedule() {
+    try {
+      const scheduled = scheduleLocally(groups, { startDate, targetDate, dailyHours })
+      setGroups(scheduled.groups)
+      setScheduleWarning(scheduled.warning)
+      setError('')
+    } catch (err) {
+      setError(getErrorMessage(err))
+    }
+  }
+  const scheduleFields = <div className="roadmap-schedule">
+    <label>Start date <input type="date" min={defaultDate()} value={startDate} onChange={e => setStartDate(e.target.value)}/></label>
+    <label>Target date (optional) <input type="date" min={startDate || defaultDate()} value={targetDate} onChange={e => setTargetDate(e.target.value)}/></label>
+    <label>Study hours per day <input type="number" min="0.5" max="12" step="0.5" value={dailyHours} onChange={e => setDailyHours(e.target.value)}/></label>
+  </div>
+
   async function importSelected() {
     if (lock.current || !canImport || stage !== 'preview') return
     const selected = chosenGroups(groups)
+    for (const group of selected) {
+      for (const task of group.tasks) {
+        if (task.deadline) {
+          const when = Date.parse(fromIST(...task.deadline.split('T')))
+          if (!Number.isFinite(when) || when <= Date.now()) {
+            setError(`"${task.title}" has a deadline in the past. Edit it or clear its deadline before importing.`)
+            return
+          }
+        }
+      }
+    }
     lock.current = true
     setBusy(true)
     setError('')
@@ -172,7 +263,7 @@ export default function RoadmapImporter({ goal, existingGroups, close }) {
     setProgress({ done: 0, total })
     setReviewed(false)
     // Mark the cache before the first POST. Reloading mid-import must not retry blindly.
-    saveDraft(cacheKey, { text: draftText, groups, expiresAt, stage: 'importing', progress: { done: 0, total }, interrupted: true })
+    saveDraft(cacheKey, { text: draftText, groups, expiresAt, stage: 'importing', progress: { done: 0, total }, interrupted: true, startDate, targetDate, dailyHours, scheduleWarning })
     let done = 0
     let active = null
     const existingMax = existingGroups.reduce((max, group) => Math.max(max, Number(group.position) || 0), -1)
@@ -195,10 +286,10 @@ export default function RoadmapImporter({ goal, existingGroups, close }) {
             goal: goal.id,
             task_group: createdGroup.id,
             title: task.title.trim(),
-            deadline: null,
-            original_deadline: null,
+            deadline: task.deadline ? fromIST(...task.deadline.split('T')) : null,
+            original_deadline: task.deadline ? fromIST(...task.deadline.split('T')) : null,
             completion_date: null,
-            estimated_time: null,
+            estimated_time: task.estimated_time || null,
           })
           done += 1
           setProgress({ done, total })
@@ -231,6 +322,7 @@ export default function RoadmapImporter({ goal, existingGroups, close }) {
     <div className="roadmap-importer">
       <p className="roadmap-intro">Turn a learning roadmap, paragraph or plan into organized tasks for <strong>{goal.title}</strong>.</p>
       {stage === 'paste' && <form onSubmit={analyze}>
+        {scheduleFields}
         <label htmlFor="roadmap-source">Paste your roadmap or generated JSON</label>
         <textarea id="roadmap-source" value={text} onChange={e => setText(e.target.value)}
           maxLength={20000} minLength={1} required rows={10}
@@ -247,7 +339,10 @@ export default function RoadmapImporter({ goal, existingGroups, close }) {
       </form>}
       {stage === 'preview' && <>
         <div className="roadmap-summary"><Sparkles size={20}/><div><strong>Ready to review</strong><p>{selection.length} groups · {taskCount} tasks selected</p></div></div>
-        <p className="roadmap-hint">Edit titles, add or remove tasks, and uncheck anything you do not want imported. Your generated draft is cached in this browser for 30 minutes.</p>
+        <p className="roadmap-hint">Deadlines are AI suggestions based on estimated effort. Review or change each one before saving. Your draft remains cached for 30 minutes.</p>
+        {scheduleFields}
+        <div className="roadmap-schedule-actions"><button type="button" className="button button-secondary" onClick={applySchedule}>Recalculate deadlines (no AI tokens)</button><span className="roadmap-hint">Recalculating replaces all draft task dates; edited durations are preserved.</span></div>
+        {scheduleWarning && <p className="roadmap-warning" role="status">{scheduleWarning}</p>}
         <div className="roadmap-list">
           {groups.map((group, groupIndex) => <section className="roadmap-group" key={group.key}>
             <div className="roadmap-group-head">
@@ -272,12 +367,16 @@ export default function RoadmapImporter({ goal, existingGroups, close }) {
                 <input type="text" value={task.title} maxLength={255} aria-label="Task title"
                   onChange={e => updateTask(group.key, task.key, { title: e.target.value })}/>
                 <button type="button" className="roadmap-icon" aria-label={`Remove ${task.title}`} onClick={() => removeTask(group.key, task.key)}><Minus size={16}/></button>
+                <div className="roadmap-time-fields">
+                  <label>Deadline (IST)<input type="datetime-local" value={task.deadline || ''} onChange={e => updateTask(group.key, task.key, { deadline: e.target.value })}/></label>
+                  <label>Hours<input type="number" step="0.5" min="0.5" max="12" value={normalizeHours(task.estimated_time)} onChange={e => updateTask(group.key, task.key, { estimated_time: toDuration(e.target.value) })}/></label>
+                </div>
               </div>)}</div>
-              <button type="button" className="roadmap-add" onClick={() => updateGroup(group.key, { tasks: [...group.tasks, { key: nextKey(), title: '', enabled: true }] })}><Plus size={15}/> Add task</button>
+              <button type="button" className="roadmap-add" onClick={() => updateGroup(group.key, { tasks: [...group.tasks, { key: nextKey(), title: '', deadline: '', estimated_time: '01:00:00', enabled: true }] })}><Plus size={15}/> Add task</button>
             </div>}
           </section>)}
         </div>
-        <button type="button" className="roadmap-add" onClick={() => setGroups(current => [...current, { key: nextKey(), enabled: true, title: '', description: '', tasks: [{ key: nextKey(), title: '', enabled: true }] }])}><Plus size={15}/> Add task group</button>
+        <button type="button" className="roadmap-add" onClick={() => setGroups(current => [...current, { key: nextKey(), enabled: true, title: '', description: '', tasks: [{ key: nextKey(), title: '', deadline: '', estimated_time: '01:00:00', enabled: true }] }])}><Plus size={15}/> Add task group</button>
         {interrupted && <label className="roadmap-consent"><input type="checkbox" checked={reviewed} onChange={e => setReviewed(e.target.checked)}/><span>I reviewed the existing records and removed any partial import or excluded already-created groups. I understand retrying may create duplicates.</span></label>}
         {(status.taskGroups !== 'ready' || status.tasks !== 'ready') && <p className="roadmap-hint" role="status">Your task groups and tasks need to finish loading before importing.</p>}
         {error && <p className="form-error" role="alert">{error}</p>}

@@ -25,6 +25,7 @@ import '../components/journey/overview.css'
 
 import {
   deadlineLabel,
+  deadlineState,
   deadlineOrder,
   taskDay,
   istInput,
@@ -41,9 +42,18 @@ const labels = {
 }
 const same = (a, b) => String(a) === String(b)
 const linked = (goal, id) => goal.ambition?.some((a) => same(a, id))
-function TaskRow({ task, pending, toggle, edit, context }) {
+const stateLabels = {
+  completed: 'Completed',
+  overdue: 'Overdue',
+  today: 'Due today',
+  soon: 'Due soon',
+  upcoming: 'Upcoming',
+  unscheduled: 'No deadline',
+}
+function TaskRow({ task, pending, toggle, edit, context, now }) {
+  const state = deadlineState(task, now)
   return (
-    <div className="journey-task">
+    <div className="journey-task" data-deadline-state={state}>
       <button
         className="task-toggle"
         aria-label={(isDone(task) ? 'Reopen ' : 'Complete ') + task.title}
@@ -60,6 +70,7 @@ function TaskRow({ task, pending, toggle, edit, context }) {
             .filter(Boolean)
             .join(' · ')}
         </small>
+        <span className="task-deadline-badge">{stateLabels[state]}</span>
       </div>
       <button
         className="icon-button"
@@ -145,6 +156,7 @@ export default function Journey({ section = 'ambitions' }) {
       toggle={toggle}
       pending={pending.has(task.id)}
       context={goals.find((g) => same(g.id, task.goal))?.title}
+      now={now}
     />
   )
   const goalRow = (g) => (
@@ -245,7 +257,7 @@ export default function Journey({ section = 'ambitions' }) {
           )}
         </>
       )}
-      {goal && <GoalWorkspace goal={goal} ambitions={ambitions} tasks={tasksByGoal.get(String(goal.id)) || []} groups={taskGroups.filter(g=>same(g.goal,goal.id))} ready={ready} add={add} edit={edit} importRoadmap={() => setRoadmapGoal(goal)} taskRow={task => <TaskRow key={task.id} task={task} edit={edit} toggle={toggle} pending={pending.has(task.id)}/>}/>}
+      {goal && <GoalWorkspace goal={goal} ambitions={ambitions} tasks={tasksByGoal.get(String(goal.id)) || []} groups={taskGroups.filter(g=>same(g.goal,goal.id))} ready={ready} add={add} edit={edit} importRoadmap={() => setRoadmapGoal(goal)} taskRow={task => <TaskRow key={task.id} task={task} edit={edit} toggle={toggle} pending={pending.has(task.id)} now={now}/>}/>}
       {allTasks && (
         <>
           <div className="section-title">

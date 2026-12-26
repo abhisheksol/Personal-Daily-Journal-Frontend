@@ -96,3 +96,15 @@
 @media(max-width:1250px){.overview-layout{grid-template-columns:minmax(0,1fr)}.overview-agenda{grid-template-columns:repeat(2,minmax(0,1fr))}.overview-agenda>.ambition-encouragement{display:none}.execution-layout{grid-template-columns:minmax(0,1fr)}.execution-note{max-width:350px}.execution-hero{gap:1.2rem}}
 @media(max-width:700px){.overview-layout .vision-grid,.overview-agenda,.execution-hero{grid-template-columns:minmax(0,1fr)}.overview-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.overview-stats>div{gap:.45rem}.overview-stats strong{font-size:1.5rem}.overview-layout{gap:.6rem}.execution-hero>aside{padding:1rem}.execution-progress strong{font-size:2rem}.execution-layout{gap:0}.execution-group>div{padding:.5rem .65rem}.execution-workspace .journey-task{grid-template-columns:36px minmax(0,1fr) 32px 32px;gap:.15rem}.execution-workspace .task-toggle{width:36px}.execution-workspace .icon-button{width:32px;height:44px}.execution-section .section-title{gap:.6rem}.execution-section h2{font-size:1.1rem}.execution-section .button{font-size:.75rem;padding:.55rem .7rem}.journey-breadcrumbs{font-size:.75rem}.execution-hero h1{font-size:2rem}.journey-map>div{max-width:100%}}
 @media(prefers-reduced-motion:reduce){.journey,.journey *, .journey *:before,.journey *:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+
+/* Deadline status colors in all journey task views (light and dark themes). */
+.journey .journey-task {--deadline-indicator:#8c97a2; border-left:3px solid var(--deadline-indicator); padding-left:.65rem; transition:border-color .2s,background-color .2s;}
+.journey .journey-task[data-deadline-state="completed"] {--deadline-indicator:#229b69;}
+.journey .journey-task[data-deadline-state="overdue"] {--deadline-indicator:#dc4545; background:color-mix(in srgb,#dc4545 7%,transparent);}
+.journey .journey-task[data-deadline-state="today"] {--deadline-indicator:#ed873a; background:color-mix(in srgb,#ed873a 6%,transparent);}
+.journey .journey-task[data-deadline-state="soon"] {--deadline-indicator:#c89b29;}
+.journey .journey-task[data-deadline-state="upcoming"] {--deadline-indicator:#4089c5;}
+.journey .journey-task[data-deadline-state="unscheduled"] {--deadline-indicator:#869099;}
+.journey .task-deadline-badge {display:inline-flex;width:max-content;max-width:100%;margin-top:.35rem;padding:.2rem .55rem;border-radius:99px;font-size:.66rem;font-weight:700;line-height:1.4;background:color-mix(in srgb,var(--deadline-indicator) 12%,var(--surface));color:var(--deadline-indicator);border:1px solid color-mix(in srgb,var(--deadline-indicator) 35%,transparent);}
+.journey .journey-task[data-deadline-state="overdue"] .task-deadline-badge {color:#bf3636;}
+@media(prefers-reduced-motion:reduce){.journey .journey-task{transition:none}}

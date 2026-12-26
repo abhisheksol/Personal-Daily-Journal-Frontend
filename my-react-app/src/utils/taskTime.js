@@ -35,6 +35,17 @@ export function overdue(value, now) {
   return dateOnly.test(value) ? value < istInput(now).slice(0, 10) : instant(value) <= now
 }
 
+export function deadlineState(task, now = Date.now()) {
+  if (task.completion_date || task.status === 'COMPLETED') return 'completed'
+  if (!task.deadline) return 'unscheduled'
+  const due = deadlineOrder(task.deadline)
+  if (!Number.isFinite(due)) return 'unscheduled'
+  if (due <= now) return 'overdue'
+  if (istInput(due).slice(0, 10) === istInput(now).slice(0, 10)) return 'today'
+  if (due - now <= 3 * 86400000) return 'soon'
+  return 'upcoming'
+}
+
 export function deadlineOrder(value) {
   if (dateOnly.test(value)) return Date.parse(value + 'T23:59:59.999+05:30')
   return Number.isFinite(instant(value)) ? instant(value) : Infinity
