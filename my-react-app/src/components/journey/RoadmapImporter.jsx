@@ -1,7 +1,8 @@
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Check, ChevronDown, ChevronUp, FileText, Minus, Plus, Sparkles, Trash2, WandSparkles } from 'lucide-react'
 import Dialog from '../ui/Dialog'
 import { useGrowth } from '../../context/GrowthContext'
+import { useAuth } from '../../context/AuthContext'
 import { growthApi } from '../../api/growthApi'
 import { parseRoadmap } from '../../api/roadmapApi'
 import { useToast } from '../ui/Toast'
@@ -9,7 +10,49 @@ import './roadmapImporter.css'
 
 const example = 'Day 1 — Go fundamentals\nVariables, functions, structs, slices, maps, pointers, error handling.\n\nDay 2 — REST APIs\nHTTP server, routing, GET, POST, PUT, DELETE, JSON, status codes.'
 
-const nextKey = (() => { let counter = 0; return () => `roadmap-${++counter}` })()
+const CACHE_TTL = 30 * 60 * 1000
+const CACHE_PREFIX = 'journal:roadmap:v1:'
+const nextKey = () => crypto.randomUUID()
+
+function readDraft(key) {
+  if (!key) return null
+  try {
+    const draft = JSON.parse(localStorage.getItem(key))
+    if (draft && draft.expiresAt > Date.now() && Array.isArray(draft.groups) && draft.groups.length) return draft
+    localStorage.removeItem(key)
+  } catch { /* Storage may be unavailable. */ }
+  return null
+}
+
+function saveDraft(key, draft) {
+  if (!key) return
+  try {
+    if (draft.expiresAt > Date.now()) localStorage.setItem(key, JSON.stringify(draft))
+    else localStorage.removeItem(key)
+  } catch { /* Draft remains usable in memory. */ }
+}
+
+function clearDraft(key) {
+  if (!key) return
+  try { localStorage.removeItem(key) } catch { /* Storage may be unavailable. */ }
+}
+
+// A previously generated API response can be pasted directly, without consuming AI tokens.
+function readGeneratedJson(text) {
+  try {
+    const { task_groups: groups } = JSON.parse(text)
+    if (!Array.isArray(groups) || !groups.length || !groups.every(group =>
+      typeof group.title === 'string' && group.title.trim() &&
+      Array.isArray(group.tasks) && group.tasks.length &&
+      group.tasks.every(task => typeof task.title === 'string' && task.title.trim())
+    )) return null
+    return groups.map(group => ({
+      title: group.title,
+      description: typeof group.description === 'string' ? group.description : '',
+      tasks: group.tasks.map(task => ({ title: task.title })),
+    }))
+  } catch { return null }
+}
 const normalize = (groups) => groups.map(group => ({
   ...group,
   key: nextKey(),
@@ -25,7 +68,8 @@ function getErrorMessage(error) {
   if (error?.name === 'AbortError') return 'The AI request was cancelled. Your text is still here.'
   if (error?.response?.data) {
     const detail = error.response.data
-    if (typeof detail === 'string') return detail
+    if (error.response.status >= 500) return 'The server could not complete the request. Please try again after checking your goal.'
+    if (typeof detail === 'string' && detail.length <= 300 && !/<html|<!doctype|Traceback/i.test(detail)) return detail
     if (typeof detail.detail === 'string') return detail.detail
   }
   return error?.message || 'Something went wrong. Please try again.'
@@ -34,20 +78,43 @@ function getErrorMessage(error) {
 export default function RoadmapImporter({ goal, existingGroups, close }) {
   const { refresh, status } = useGrowth()
   const toast = useToast()
-  const [text, setText] = useState('')
-  const [groups, setGroups] = useState([])
-  const [stage, setStage] = useState('paste')
+  const { user } = useAuth()
+  const cacheKey = user?.id ? `${CACHE_PREFIX}${user.id}:${goal.id}` : null
+  const [initialDraft] = useState(() => readDraft(cacheKey))
+  const [text, setText] = useState(initialDraft?.text || '')
+  const [draftText, setDraftText] = useState(initialDraft?.text || '')
+  const [expiresAt, setExpiresAt] = useState(initialDraft?.expiresAt || 0)
+  const [groups, setGroups] = useState(initialDraft?.groups || [])
+  const [interrupted, setInterrupted] = useState(Boolean(initialDraft?.interrupted || ['importing', 'failed'].includes(initialDraft?.stage)))
+  const [reviewed, setReviewed] = useState(false)
+  const [stage, setStage] = useState(() => initialDraft
+    ? (['importing', 'failed'].includes(initialDraft.stage) ? 'failed' : 'preview')
+    : 'paste')
   const [busy, setBusy] = useState(false)
-  const [error, setError] = useState('')
-  const [progress, setProgress] = useState({ done: 0, total: 0 })
-  const [failed, setFailed] = useState(null)
+  const [error, setError] = useState(initialDraft?.stage === 'importing' ? 'The previous import was interrupted.' : initialDraft?.error || '')
+  const [progress, setProgress] = useState(initialDraft?.progress || { done: 0, total: 0 })
+  const [failed, setFailed] = useState(initialDraft?.failed || null)
   const [consent, setConsent] = useState(false)
-  const [expanded, setExpanded] = useState({})
+  const [expanded, setExpanded] = useState(() => Object.fromEntries(groups.map(group => [group.key, true])))
   const lock = useRef(false)
   const abortRef = useRef(null)
   const selection = useMemo(() => chosenGroups(groups), [groups])
   const taskCount = selection.reduce((sum, group) => sum + group.tasks.length, 0)
-  const canImport = selection.length > 0 && status.taskGroups === 'ready' && status.tasks === 'ready'
+  const canImport = selection.length > 0 && status.taskGroups === 'ready' && status.tasks === 'ready' && (!interrupted || reviewed)
+  const localGroups = useMemo(() => readGeneratedJson(text), [text])
+  const canReuse = groups.length > 0 && expiresAt > Date.now() && draftText === text
+  const completed = useRef(false)
+
+  useEffect(() => {
+    if (completed.current || !expiresAt) return
+    saveDraft(cacheKey, { text: draftText, groups, expiresAt, stage, progress, failed, error, interrupted })
+  }, [cacheKey, draftText, groups, expiresAt, stage, progress, failed, error, interrupted])
+
+  useEffect(() => {
+    if (!cacheKey || !expiresAt) return
+    const timer = setTimeout(() => clearDraft(cacheKey), Math.max(0, expiresAt - Date.now()))
+    return () => clearTimeout(timer)
+  }, [cacheKey, expiresAt])
 
   function updateGroup(key, changes) {
     setGroups(current => current.map(group => group.key === key ? { ...group, ...changes } : group))
@@ -66,17 +133,22 @@ export default function RoadmapImporter({ goal, existingGroups, close }) {
   }
   async function analyze(event) {
     event.preventDefault()
-    if (lock.current || !text.trim() || !consent) return
+    if (lock.current || !text.trim() || (!consent && !localGroups && !canReuse)) return
+    if (canReuse) { setError(''); setStage('preview'); return }
     lock.current = true
     setBusy(true)
     setError('')
     const controller = new AbortController()
     abortRef.current = controller
     try {
-      const roadmap = await parseRoadmap(text, { signal: controller.signal })
+      const roadmap = localGroups ? { task_groups: localGroups } : await parseRoadmap(text, { signal: controller.signal })
       if (!Array.isArray(roadmap.task_groups) || !roadmap.task_groups.length)
         throw new Error('The AI could not find any tasks in this text. Try adding more detail.')
       const draft = normalize(roadmap.task_groups)
+      const expiry = Date.now() + CACHE_TTL
+      saveDraft(cacheKey, { text, groups: draft, expiresAt: expiry, stage: 'preview', interrupted })
+      setDraftText(text)
+      setExpiresAt(expiry)
       setGroups(draft)
       setExpanded(Object.fromEntries(draft.map(group => [group.key, true])))
       setStage('preview')
@@ -98,6 +170,9 @@ export default function RoadmapImporter({ goal, existingGroups, close }) {
     setStage('importing')
     const total = selected.length + selected.reduce((n, group) => n + group.tasks.length, 0)
     setProgress({ done: 0, total })
+    setReviewed(false)
+    // Mark the cache before the first POST. Reloading mid-import must not retry blindly.
+    saveDraft(cacheKey, { text: draftText, groups, expiresAt, stage: 'importing', progress: { done: 0, total }, interrupted: true })
     let done = 0
     let active = null
     const existingMax = existingGroups.reduce((max, group) => Math.max(max, Number(group.position) || 0), -1)
@@ -130,12 +205,15 @@ export default function RoadmapImporter({ goal, existingGroups, close }) {
         }
         active = null
       }
+      completed.current = true
+      clearDraft(cacheKey)
       toast(`Imported ${selected.length} task groups and ${taskCount} tasks.`)
       await Promise.allSettled([refresh('taskGroups'), refresh('tasks')])
       close()
     } catch (err) {
       setFailed({ active, done })
-      setError(`${getErrorMessage(err)} Some records may already be saved. Do not import the same selection again without checking your goal.`)
+      setInterrupted(true)
+      setError(getErrorMessage(err))
       setStage('failed')
       await Promise.allSettled([refresh('taskGroups'), refresh('tasks')])
     } finally {
@@ -153,23 +231,23 @@ export default function RoadmapImporter({ goal, existingGroups, close }) {
     <div className="roadmap-importer">
       <p className="roadmap-intro">Turn a learning roadmap, paragraph or plan into organized tasks for <strong>{goal.title}</strong>.</p>
       {stage === 'paste' && <form onSubmit={analyze}>
-        <label htmlFor="roadmap-source">Paste your roadmap</label>
+        <label htmlFor="roadmap-source">Paste your roadmap or generated JSON</label>
         <textarea id="roadmap-source" value={text} onChange={e => setText(e.target.value)}
           maxLength={20000} minLength={1} required rows={10}
           placeholder={example} disabled={busy}/>
-        <div className="roadmap-note"><FileText size={16}/><span>Supports paragraphs, lists and Markdown. AI extracts topics already present in your text; it does not create an entire plan from a vague idea.</span></div>
-        <label className="roadmap-consent"><input type="checkbox" checked={consent} onChange={e => setConsent(e.target.checked)} disabled={busy}/>
+        <div className="roadmap-note"><FileText size={16}/><span>Supports paragraphs, lists, Markdown and generated roadmap JSON. Valid JSON opens directly without an AI request.</span></div>
+        {!localGroups && !canReuse && <label className="roadmap-consent"><input type="checkbox" checked={consent} onChange={e => setConsent(e.target.checked)} disabled={busy}/>
           <span>Send this text to the external AI service (OpenRouter and its model provider) to organize it. Their data policies apply.</span>
-        </label>
+        </label>}
         {error && <p className="form-error" role="alert">{error}</p>}
         <footer className="roadmap-footer">
           <button className="button button-secondary" type="button" onClick={handleClose} disabled={busy}>Cancel</button>
-          <button className="button button-primary" type="submit" disabled={!text.trim() || !consent || busy}><WandSparkles size={16}/>{busy ? 'Analyzing…' : 'Analyze roadmap'}</button>
+          <button className="button button-primary" type="submit" disabled={!text.trim() || (!consent && !localGroups && !canReuse) || busy}><WandSparkles size={16}/>{busy ? 'Analyzing…' : localGroups || canReuse ? 'Review roadmap' : 'Analyze roadmap'}</button>
         </footer>
       </form>}
       {stage === 'preview' && <>
         <div className="roadmap-summary"><Sparkles size={20}/><div><strong>Ready to review</strong><p>{selection.length} groups · {taskCount} tasks selected</p></div></div>
-        <p className="roadmap-hint">Edit titles, add or remove tasks, and uncheck anything you do not want imported. Nothing has been saved yet.</p>
+        <p className="roadmap-hint">Edit titles, add or remove tasks, and uncheck anything you do not want imported. Your generated draft is cached in this browser for 30 minutes.</p>
         <div className="roadmap-list">
           {groups.map((group, groupIndex) => <section className="roadmap-group" key={group.key}>
             <div className="roadmap-group-head">
@@ -200,7 +278,8 @@ export default function RoadmapImporter({ goal, existingGroups, close }) {
           </section>)}
         </div>
         <button type="button" className="roadmap-add" onClick={() => setGroups(current => [...current, { key: nextKey(), enabled: true, title: '', description: '', tasks: [{ key: nextKey(), title: '', enabled: true }] }])}><Plus size={15}/> Add task group</button>
-        {!canImport && <p className="roadmap-hint" role="status">Your task groups and tasks need to finish loading before importing.</p>}
+        {interrupted && <label className="roadmap-consent"><input type="checkbox" checked={reviewed} onChange={e => setReviewed(e.target.checked)}/><span>I reviewed the existing records and removed any partial import or excluded already-created groups. I understand retrying may create duplicates.</span></label>}
+        {(status.taskGroups !== 'ready' || status.tasks !== 'ready') && <p className="roadmap-hint" role="status">Your task groups and tasks need to finish loading before importing.</p>}
         {error && <p className="form-error" role="alert">{error}</p>}
         <footer className="roadmap-footer"><button className="button button-secondary" type="button" onClick={() => setStage('paste')}>Back</button>
           <button className="button button-primary" type="button" disabled={!canImport} onClick={importSelected}><Check size={16}/> Import {taskCount} tasks</button></footer>
@@ -214,8 +293,8 @@ export default function RoadmapImporter({ goal, existingGroups, close }) {
         <strong>Import stopped after {failed?.done ?? progress.done} of {progress.total} records.</strong>
         {failed?.active && <p>Stopped near: {failed.active.group}{failed.active.task ? ` → ${failed.active.task}` : ''}.</p>}
         <p className="form-error">{error}</p>
-        <p>Review the imported records on your goal before starting another import. Retrying blindly may create duplicates.</p>
-        <footer className="roadmap-footer"><button type="button" className="button button-primary" onClick={handleClose}>Return to goal</button></footer>
+        <p>Your draft is retained for 30 minutes from generation. Review or remove any partially imported records on your goal before retrying.</p>
+        <footer className="roadmap-footer"><button type="button" className="button button-secondary" onClick={handleClose}>Return to goal</button><button type="button" className="button button-primary" onClick={() => { setError(''); setReviewed(false); setStage('preview') }}>Review saved draft</button></footer>
       </div>}
     </div>
   </Dialog>
