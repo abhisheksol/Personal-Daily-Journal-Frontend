@@ -19,6 +19,7 @@ import { growthApi } from '../api/growthApi'
 import { isDone } from '../utils/growthUtils'
 import JourneyOverview from '../components/journey/JourneyOverview'
 import GoalWorkspace from '../components/journey/GoalWorkspace'
+import RoadmapImporter from '../components/journey/RoadmapImporter'
 import { cleanText, durationText } from '../components/journey/journeyPresentation'
 import '../components/journey/overview.css'
 
@@ -93,6 +94,7 @@ export default function Journey({ section = 'ambitions' }) {
   } = useGrowth()
   const toast = useToast()
   const [editor, edit] = useState(null)
+  const [roadmapGoal, setRoadmapGoal] = useState(null)
   const locks = useRef(new Set())
   const [pending, setPending] = useState(new Set())
   const today = istInput(now).slice(0, 10)
@@ -243,7 +245,7 @@ export default function Journey({ section = 'ambitions' }) {
           )}
         </>
       )}
-      {goal && <GoalWorkspace goal={goal} ambitions={ambitions} tasks={tasksByGoal.get(String(goal.id)) || []} groups={taskGroups.filter(g=>same(g.goal,goal.id))} ready={ready} add={add} edit={edit} taskRow={task => <TaskRow key={task.id} task={task} edit={edit} toggle={toggle} pending={pending.has(task.id)}/>}/>}
+      {goal && <GoalWorkspace goal={goal} ambitions={ambitions} tasks={tasksByGoal.get(String(goal.id)) || []} groups={taskGroups.filter(g=>same(g.goal,goal.id))} ready={ready} add={add} edit={edit} importRoadmap={() => setRoadmapGoal(goal)} taskRow={task => <TaskRow key={task.id} task={task} edit={edit} toggle={toggle} pending={pending.has(task.id)}/>}/>}
       {allTasks && (
         <>
           <div className="section-title">
@@ -266,6 +268,7 @@ export default function Journey({ section = 'ambitions' }) {
           This {section === 'goals' ? 'goal' : 'ambition'} is unavailable.
         </h1>
       )}
+      {roadmapGoal && <RoadmapImporter key={roadmapGoal.id} goal={roadmapGoal} existingGroups={taskGroups.filter(group => same(group.goal, roadmapGoal.id))} close={() => setRoadmapGoal(null)}/>}
       {editor && (
         <JourneyEditor
           action={editor}

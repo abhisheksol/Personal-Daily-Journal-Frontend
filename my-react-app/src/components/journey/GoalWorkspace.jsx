@@ -1,5 +1,5 @@
 import { Link, useLocation } from 'react-router-dom'
-import { Check, ChevronDown, Flag } from 'lucide-react'
+import { Check, ChevronDown, Flag, Sparkles } from 'lucide-react'
 import { progressForGoal, isDone } from '../../utils/growthUtils'
 import { deadlineLabel } from '../../utils/taskTime'
 import { readableStatus } from './AmbitionWorkspace'
@@ -21,7 +21,7 @@ export function GoalProgress({ goal, tasks, ready }) {
   </div>
 }
 
-export default function GoalWorkspace({ goal, ambitions, tasks, groups, ready, add, edit, taskRow }) {
+export default function GoalWorkspace({ goal, ambitions, tasks, groups, ready, add, edit, taskRow, importRoadmap }) {
   const location = useLocation()
   const connected = ambitions.filter(a => goal.ambition?.some(id => same(id, a.id)))
   const origin = connected.find(a => same(a.id, location.state?.ambitionId)) || (connected.length === 1 ? connected[0] : null)
@@ -32,7 +32,7 @@ export default function GoalWorkspace({ goal, ambitions, tasks, groups, ready, a
       <div><span className="eyebrow"><Flag size={15}/> Your next chapter</span><h1>{goal.title}</h1>{cleanText(goal.description) && <p>{cleanText(goal.description)}</p>}
         <div className="execution-chips"><span>{readableStatus(goal.status)}</span><span>{goal.progress_type === 'NUMERIC' ? 'Numeric target' : 'Task-based progress'}</span>{cleanText(goal.deadline) && <span>Deadline · {deadlineLabel(goal.deadline)}</span>}</div>
         <div className="connected-ambitions">{connected.length ? connected.map(a => <Link key={a.id} to={`${base}/ambitions/${a.id}`}>{a.title} ↗</Link>) : ready('ambitions') && <span>{goal.ambition?.length ? 'Connected ambition unavailable' : 'Independent goal'}</span>}</div>
-        <div className="journey-actions">{add('tasks', { goal: goal.id }, 'Add task')}{add('taskGroups', { goal: goal.id }, 'Create task group')}</div>
+        <div className="journey-actions">{add('tasks', { goal: goal.id }, 'Add task')}{add('taskGroups', { goal: goal.id }, 'Create task group')}<button type="button" className="button button-primary" onClick={importRoadmap}><Sparkles size={16}/> Import with AI</button></div>
       </div>
       <aside><span className="eyebrow">The progress you are making</span><GoalProgress goal={goal} tasks={tasks} ready={ready('tasks')}/></aside>
     </header>
