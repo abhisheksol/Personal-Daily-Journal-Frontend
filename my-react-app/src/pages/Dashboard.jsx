@@ -23,6 +23,7 @@ import {
 import { NotificationInvite } from '../components/notifications/Notifications'
 import MotivationCard from '../components/motivation/MotivationCard'
 import JournalArt from '../components/journal/JournalArt'
+import ProductivityToday from '../components/productivity/ProductivityToday'
 import './home.css'
 
 const prompts = [
@@ -36,6 +37,7 @@ export default function Dashboard() {
   const { tasks, status, now, refresh, updateTask } = useGrowth()
   const day = istInput(now).slice(0, 10)
   const [picked, setPicked] = useState(null)
+  const [productivityRevision, setProductivityRevision] = useState(0)
   const selected = picked || day
   const current = parseISO(day)
   const week = startOfWeek(current, { weekStartsOn: 1 })
@@ -65,6 +67,7 @@ export default function Dashboard() {
         : new Date().toISOString()
       const result = await growthApi.tasks.patch(task.id, { completion_date })
       updateTask({ ...task, ...result, completion_date })
+      setProductivityRevision((revision) => revision + 1)
       toast(completion_date ? 'Commitment complete.' : 'Commitment reopened.')
     } catch {
       toast('Could not update this commitment. Try again.', 'error')
@@ -141,6 +144,7 @@ export default function Dashboard() {
           </Link>
         </div>
       </div>
+      <ProductivityToday userId={user?.id} day={day} revision={productivityRevision} />
       <section className="quick-section">
         <div className="home-title">
           <h2>Quick journal</h2>
