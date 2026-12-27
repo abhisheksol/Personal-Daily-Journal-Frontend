@@ -144,7 +144,7 @@ export default function Dashboard() {
           </Link>
         </div>
       </div>
-      <ProductivityToday userId={user?.id} day={day} revision={productivityRevision} />
+      <ProductivityToday userId={user?.id} day={day} revision={productivityRevision} variant="compact" />
       <section className="quick-section">
         <div className="home-title">
           <h2>Quick journal</h2>

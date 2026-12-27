@@ -1,4 +1,8 @@
 import { useMemo } from 'react'
+import { useAuth } from '../context/AuthContext'
+import { useGrowth } from '../context/GrowthContext'
+import { istInput } from '../utils/taskTime'
+import ProductivityToday from '../components/productivity/ProductivityToday'
 import { BarChart3, BookOpenText, Flame, Sparkles } from 'lucide-react'
 import { format, parseISO, subMonths } from 'date-fns'
 import {
@@ -18,6 +22,9 @@ import { MOODS, moodMeta } from '../utils/moodUtils'
 import MoodFace from '../components/journal/MoodFace'
 export default function Insights() {
   const { entries, loading, error } = useJournal()
+  const { user } = useAuth()
+  const { now } = useGrowth()
+  const day = istInput(now).slice(0, 10)
   const stats = calculateStats(entries)
   const moodData = MOODS.map((m) => ({
     name: m.label,
@@ -62,8 +69,9 @@ export default function Insights() {
       <header className="page-header">
         <span className="eyebrow">Patterns, held gently</span>
         <h1>Your emotional landscape</h1>
-        <p>Not a scorecard—just a kinder way to notice your rhythm.</p>
+        <p>A considered view of your daily progress, reflections, and patterns.</p>
       </header>
+      <ProductivityToday userId={user?.id} day={day} variant="detailed" />
       <section className="insight-stats">
         {[
           [BookOpenText, 'Total reflections', stats.total],

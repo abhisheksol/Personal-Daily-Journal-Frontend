@@ -1,35 +1,26 @@
 import { useCallback, useEffect, useState } from 'react'
-import { ArrowUpRight, Check, Clock3, RefreshCw, Sparkles } from 'lucide-react'
+import { ArrowUpRight, RefreshCw } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { productivityApi } from '../../api/productivityApi'
 import './productivity.css'
 
-function validateScore(row) {
-  const score = row?.todays_productivity
-  if (!score || typeof score !== 'object') return null
-  const keys = [
-    'scheduled_tasks',
-    'completed_tasks',
-    'scheduled_tasks_completed',
-    'extra_tasks_completed',
-    'pending_tasks',
-  ]
-  if (!keys.every((key) => Number.isFinite(Number(score[key])) && Number(score[key]) >= 0)) {
-    return null
+const countKeys = ['scheduled_tasks', 'completed_tasks', 'scheduled_tasks_completed', 'extra_tasks_completed', 'pending_tasks']
+
+function readScore(row) {
+  if (!row || typeof row.todays_productivity !== 'object' || row.todays_productivity === null) return null
+  const source = row.todays_productivity
+  if (!countKeys.every((key) => Number.isInteger(Number(source[key])) && Number(source[key]) >= 0 && source[key] != null)) return null
+  if (source.productivity_percentage != null && !Number.isFinite(Number(source.productivity_percentage))) return null
+  return {
+    ...Object.fromEntries(countKeys.map((key) => [key, Number(source[key])])),
+    productivity_percentage: source.productivity_percentage == null ? null : Number(source.productivity_percentage),
   }
-  if (score.productivity_percentage != null && !Number.isFinite(Number(score.productivity_percentage))) {
-    return null
-  }
-  return Object.fromEntries(
-    Object.entries(score).map(([key, value]) => [key, value == null ? null : Number(value)]),
-  )
 }
 
-export default function ProductivityToday({ userId, day, revision = 0 }) {
+function useProductivity(userId, day, revision) {
   const [state, setState] = useState({ status: 'loading', score: null })
   const [retry, setRetry] = useState(0)
-  const reload = useCallback(() => setRetry((value) => value + 1), [])
-
+  const refresh = useCallback(() => setRetry((value) => value + 1), [])
   useEffect(() => {
     if (!userId) return
     const controller = new AbortController()
@@ -39,134 +30,120 @@ export default function ProductivityToday({ userId, day, revision = 0 }) {
     productivityApi.today({ signal: controller.signal })
       .then((rows) => {
         if (controller.signal.aborted) return
-        const row = rows.find((item) => String(item.id) === String(userId))
-        const score = validateScore(row)
-        setState(score
-          ? { status: 'ready', score }
-          : { status: 'error', score: null })
+        const score = readScore(rows.find((row) => String(row.id) === String(userId)))
+        setState(score ? { status: 'ready', score } : { status: 'error', score: null })
       })
       .catch(() => {
         if (!controller.signal.aborted) setState({ status: 'error', score: null })
       })
     return () => controller.abort()
   }, [userId, day, revision, retry])
+  return { ...state, refresh }
+}
 
-  const { status, score } = state
+function SectionHeading({ compact, loading, refresh }) {
+  return (
+    <div className="pd-heading">
+      <div>
+        <span className="pd-overline">FOCUS / {compact ? 'TODAY' : 'DAILY OVERVIEW'}</span>
+        <h2>{compact ? 'Today, in progress' : 'Your productivity'}</h2>
+      </div>
+      <button className="pd-refresh" type="button" onClick={refresh} disabled={loading} title="Refresh productivity" aria-label="Refresh productivity">
+        <RefreshCw size={17} className={loading ? 'spin' : ''} />
+      </button>
+    </div>
+  )
+}
+
+export default function ProductivityToday({ userId, day, revision = 0, variant = 'compact' }) {
+  const { status, score, refresh } = useProductivity(userId, day, revision)
+  const compact = variant !== 'detailed'
   const scheduled = score?.scheduled_tasks ?? 0
-  const scheduledDone = score?.scheduled_tasks_completed ?? 0
   const completed = score?.completed_tasks ?? 0
+  const fulfilled = score?.scheduled_tasks_completed ?? 0
   const extra = score?.extra_tasks_completed ?? 0
   const pending = score?.pending_tasks ?? 0
-  const rate = score?.productivity_percentage
-  const percent = rate == null ? 0 : Math.max(0, Math.min(100, rate))
-  const noPlan = scheduled === 0
-  const heading = noPlan
-    ? 'A day with room to grow.'
-    : percent === 100
-      ? 'You kept every promise to yourself.'
-      : scheduledDone > 0
-        ? 'A little progress adds up.'
-        : 'Every step starts somewhere.'
+  const percent = score?.productivity_percentage == null ? null : Math.max(0, Math.min(100, score.productivity_percentage))
+  const hasPlan = scheduled > 0
+  const loading = status === 'loading'
 
   return (
-    <section className="productivity-card" aria-labelledby="productivity-title">
-      <div className="productivity-card-top">
-        <span className="productivity-eyebrow"><span className="productivity-pulse" /> DAILY RHYTHM · TODAY</span>
-        <button
-          className="productivity-refresh"
-          type="button"
-          onClick={reload}
-          disabled={status === 'loading'}
-          aria-label="Refresh today's productivity"
-          title="Refresh productivity"
-        >
-          <RefreshCw size={17} className={status === 'loading' ? 'spin' : ''} />
-        </button>
-      </div>
+    <section className={'pd-panel ' + (compact ? 'pd-compact' : 'pd-detailed')} aria-label="Daily productivity">
+      <SectionHeading compact={compact} loading={loading} refresh={refresh} />
 
-      {status === 'loading' && (
-        <div className="productivity-placeholder" role="status" aria-live="polite">
-          <div className="productivity-ring productivity-ring-empty"><span>···</span></div>
-          <div>
-            <h2 id="productivity-title">Today's momentum</h2>
-            <p>Gathering your progress…</p>
-            <div className="productivity-skeleton" />
-          </div>
+      {loading && (
+        <div role="status" aria-live="polite" className="pd-state">
+          <div className="pd-loading-line" />
+          <p>Loading today's progress…</p>
         </div>
       )}
-
       {status === 'error' && (
-        <div className="productivity-unavailable" role="alert">
-          <h2 id="productivity-title">Today's momentum</h2>
-          <p>We couldn't load your productivity right now. Your tasks are still available.</p>
-          <button type="button" onClick={reload}>Try again <RefreshCw size={15} /></button>
+        <div className="pd-state" role="alert">
+          <p>Your productivity is unavailable right now. Please check the connection.</p>
+          <button type="button" onClick={refresh}>Try again <ArrowUpRight size={15} /></button>
         </div>
       )}
-
       {status === 'ready' && (
         <>
-          <div className="productivity-main">
-            <div
-              className={'productivity-ring' + (noPlan ? ' productivity-ring-empty' : '')}
-              style={{ '--progress': percent + '%' }}
-              role="img"
-              aria-label={noPlan
-                ? 'No tasks scheduled for today'
-                : percent + '% of today\'s scheduled tasks completed today'}
-            >
-              <div className="productivity-ring-inner">
-                <strong>{noPlan ? '—' : percent + '%'}</strong>
-                <span>{noPlan ? 'Unscheduled' : 'OF YOUR PLAN'}</span>
+          <div className="pd-feature">
+            <div className="pd-feature-copy">
+              <span className="pd-metric-label">{compact ? 'Plan completed today' : 'Today’s plan completion'}</span>
+              <div className="pd-headline">
+                <strong className="pd-score">{hasPlan && percent != null ? percent + '%' : '—'}</strong>
+                <span className="pd-score-subtitle">
+                  {hasPlan ? fulfilled + ' of ' + scheduled + ' planned tasks' : 'No tasks planned for today'}
+                </span>
               </div>
             </div>
-            <div className="productivity-story">
-              <h2 id="productivity-title">Today's momentum</h2>
-              <p className="productivity-statement">{heading}</p>
-              <p className="productivity-description">
-                {noPlan
-                  ? 'No tasks were scheduled for today. Your extra progress still counts.'
-                  : scheduledDone + ' of ' + scheduled + ' scheduled ' +
-                    (scheduled === 1 ? 'task' : 'tasks') + ' completed today.'}
-              </p>
-              <div
-                className="productivity-progress"
-                role="progressbar"
-                aria-label="Scheduled tasks completed today"
-                aria-valuemin={0}
-                aria-valuemax={scheduled}
-                aria-valuenow={scheduledDone}
-                aria-valuetext={scheduledDone + ' of ' + scheduled + ' tasks'}
-              >
-                <span style={{ width: percent + '%' }} />
-              </div>
-              <div className="productivity-progress-labels">
-                <span>Planned progress</span>
-                <strong>{scheduledDone}/{scheduled}</strong>
-              </div>
+            <div className="pd-feature-aside">
+              <span className="pd-feature-note">{hasPlan ? 'Completed against today’s original schedule' : 'An open day'}</span>
+              <span className="pd-feature-fraction">{fulfilled}<span> / {scheduled}</span></span>
             </div>
           </div>
 
-          <div className="productivity-stats" aria-label="Today's task summary">
-            <div className="productivity-stat">
-              <span className="productivity-stat-icon"><Check size={18} /></span>
-              <strong>{completed}</strong>
-              <small>Completed today</small>
-            </div>
-            <div className="productivity-stat">
-              <span className="productivity-stat-icon"><Clock3 size={18} /></span>
-              <strong>{pending}</strong>
-              <small>Still on your plan</small>
-            </div>
-            <div className="productivity-stat">
-              <span className="productivity-stat-icon"><Sparkles size={18} /></span>
-              <strong>+{extra}</strong>
-              <small>Beyond the plan</small>
-            </div>
+          <div className="pd-track" role={hasPlan ? 'progressbar' : undefined} aria-label={hasPlan ? 'Today’s planned task completion' : undefined} aria-valuemin={hasPlan ? 0 : undefined} aria-valuemax={hasPlan ? 100 : undefined} aria-valuenow={hasPlan && percent != null ? percent : undefined}>
+            <span style={{ width: (percent ?? 0) + '%' }} />
           </div>
-          <div className="productivity-footer">
-            <span>Extra tasks are celebrated, not used to hide missed commitments.</span>
-            <Link to="/app/journey/tasks">View tasks <ArrowUpRight size={16} /></Link>
-          </div>
+
+          {compact ? (
+            <div className="pd-compact-bottom">
+              <span><strong>{completed}</strong> finished today <i>·</i> <strong>{pending}</strong> pending <i>·</i> <strong>{extra}</strong> extra</span>
+              <Link to="/app/insights">Explore insights <ArrowUpRight size={15} /></Link>
+            </div>
+          ) : (
+            <>
+              <div className="pd-breakdown">
+                <div className="pd-breakdown-item">
+                  <span className="pd-breakdown-index">01</span>
+                  <strong>{scheduled}</strong>
+                  <span>Planned</span>
+                  <small>Original deadlines today</small>
+                </div>
+                <div className="pd-breakdown-item">
+                  <span className="pd-breakdown-index">02</span>
+                  <strong>{fulfilled}</strong>
+                  <span>Plan completed</span>
+                  <small>Scheduled and finished today</small>
+                </div>
+                <div className="pd-breakdown-item">
+                  <span className="pd-breakdown-index">03</span>
+                  <strong>{extra}</strong>
+                  <span>Extra progress</span>
+                  <small>Finished outside today’s plan</small>
+                </div>
+                <div className="pd-breakdown-item">
+                  <span className="pd-breakdown-index">04</span>
+                  <strong>{pending}</strong>
+                  <span>Still pending</span>
+                  <small>Scheduled tasks not yet finished</small>
+                </div>
+              </div>
+              <div className="pd-detailed-footer">
+                <p><strong>{completed} tasks completed today.</strong> Your completion rate counts only tasks originally scheduled for today; extra work is shown separately.</p>
+                <Link to="/app/journey/tasks">Open your tasks <ArrowUpRight size={16} /></Link>
+              </div>
+            </>
+          )}
         </>
       )}
     </section>
