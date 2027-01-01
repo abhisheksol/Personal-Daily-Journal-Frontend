@@ -9,31 +9,21 @@ import {
   parseISO,
   startOfMonth,
 } from 'date-fns'
-import {
-  ArrowUpRight,
-  BookOpen,
-  Check,
-  CheckCheck,
-  ChevronLeft,
-  ChevronRight,
-  CircleAlert,
-  Clock3,
-  Sparkles,
-  Target,
-} from 'lucide-react'
+import { ArrowUpRight, ChevronLeft, ChevronRight, Check } from 'lucide-react'
 import { Link } from 'react-router-dom'
-import { deadlineLabel, deadlineOrder, istInput, overdue, taskDay } from '../../utils/taskTime'
+import {
+  deadlineLabel,
+  deadlineOrder,
+  istInput,
+  overdue,
+  taskDay,
+} from '../../utils/taskTime'
 import { moodMeta } from '../../utils/moodUtils'
 import MoodFace from './MoodFace'
 import './calendarExperience.css'
 
-// Activity belongs to the day it actually happened, not the due date.
-function completedOn(task) {
-  return taskDay(task.completion_date)
-}
-
 export default function JournalCalendar({
-  entries = [],
+  entries,
   tasks = [],
   now = Date.now(),
   tasksReady = true,
@@ -41,206 +31,175 @@ export default function JournalCalendar({
 }) {
   const today = istInput(now).slice(0, 10)
   const [selected, select] = useState(today)
-  const date = parseISO(selected)
-  const first = startOfMonth(date)
+  const date = parseISO(selected),
+    first = startOfMonth(date)
   const days = eachDayOfInterval({ start: first, end: endOfMonth(first) })
-  const monthKey = format(first, 'yyyy-MM')
   const byDate = useMemo(
-    () => new Map(entries.map((entry) => [entry.date?.slice(0, 10), entry])),
+    () => new Map(entries.map((e) => [e.date, e])),
     [entries],
   )
-
-  const activity = useMemo(() => {
-    const scheduled = new Map()
-    const completed = new Map()
-    for (const task of tasks) {
-      const due = taskDay(task.deadline)
-      if (due) {
-        if (!scheduled.has(due)) scheduled.set(due, [])
-        scheduled.get(due).push(task)
-      }
-      const finished = completedOn(task)
-      if (finished) {
-        if (!completed.has(finished)) completed.set(finished, [])
-        completed.get(finished).push(task)
-      }
+  const plan = useMemo(() => {
+    const dates = new Map()
+    for (const task of tasks
+      .slice()
+      .sort((a, b) => deadlineOrder(a.deadline) - deadlineOrder(b.deadline))) {
+      const key = taskDay(task.deadline)
+      if (!dates.has(key)) dates.set(key, [])
+      dates.get(key).push(task)
     }
-    for (const list of scheduled.values()) {
-      list.sort((a, b) => deadlineOrder(a.deadline) - deadlineOrder(b.deadline))
-    }
-    return { scheduled, completed }
+    return dates
   }, [tasks])
-
-  const monthEntries = journalReady
-    ? days.filter((day) => byDate.has(format(day, 'yyyy-MM-dd'))).length
-    : null
-  const monthCompleted = tasksReady
-    ? Array.from(activity.completed.entries()).reduce(
-        (sum, [key, list]) => sum + (key.startsWith(monthKey) ? list.length : 0),
-        0,
-      )
-    : null
-  const activeDays = days.filter((day) => {
-    const key = format(day, 'yyyy-MM-dd')
-    return (journalReady && byDate.has(key))
-      || (tasksReady && (activity.completed.get(key)?.length || 0) > 0)
-  }).length
-  const entry = byDate.get(selected)
-  const scheduled = activity.scheduled.get(selected) || []
-  const completed = activity.completed.get(selected) || []
-  const pending = scheduled.filter((task) => !task.completion_date && task.status !== 'COMPLETED')
-  const late = pending.filter((task) => overdue(task.deadline, now))
-  const isFuture = selected > today
-
+  // A completion is credited on the actual completion date, not its deadline.
+  const completions = useMemo(() => {
+    const dates = new Map()
+    for (const task of tasks) {
+      const key = taskDay(task.completion_date)
+      if (!key) continue
+      if (!dates.has(key)) dates.set(key, [])
+      dates.get(key).push(task)
+    }
+    return dates
+  }, [tasks])
+  const entry = byDate.get(selected),
+    scheduled = plan.get(selected) || [],
+    completedHere = completions.get(selected) || []
+  const extraCompleted = completedHere.filter((task) =>
+    !scheduled.some((item) => item.id === task.id),
+  )
   function changeMonth(offset) {
-    const next = addMonths(first, offset)
-    select(format(next, 'yyyy-MM-dd'))
+    select(format(addMonths(first, offset), 'yyyy-MM-dd'))
   }
-
   return (
-    <div className="calendar-layout calendar-experience">
-      <section className="calendar-panel calendar-story" aria-label="Your activity calendar">
-        <div className="calendar-story-intro">
-          <div className="calendar-story-kicker"><Sparkles size={15} /> YOUR CONSISTENCY, AT A GLANCE</div>
-          <div className="calendar-head">
-            <h2>{format(first, 'MMMM yyyy')}</h2>
-            <div className="calendar-nav">
-              <button className="icon-button" aria-label="Previous month" onClick={() => changeMonth(-1)}><ChevronLeft size={19} /></button>
-              <button className="calendar-today-link" onClick={() => select(today)}>Today</button>
-              <button className="icon-button" aria-label="Next month" onClick={() => changeMonth(1)}><ChevronRight size={19} /></button>
-            </div>
+    <div className="calendar-layout">
+      <section className="calendar-panel activity-calendar">
+        <div className="calendar-head">
+          <h2>{format(first, 'MMMM yyyy')}</h2>
+          <div>
+            <button
+              className="icon-button"
+              aria-label="Previous month"
+              onClick={() => changeMonth(-1)}
+            >
+              <ChevronLeft />
+            </button>
+            <button
+              className="icon-button"
+              aria-label="Next month"
+              onClick={() => changeMonth(1)}
+            >
+              <ChevronRight />
+            </button>
           </div>
-          <p>Every reflection and every finished task is a little proof of progress.</p>
         </div>
-
-        <div className="calendar-progress-strip" aria-label="This month's activity">
-          <div><BookOpen size={17} /><strong>{monthEntries ?? '—'}</strong><span>days journaled</span></div>
-          <div><CheckCheck size={18} /><strong>{monthCompleted ?? '—'}</strong><span>tasks completed</span></div>
-          <div><Target size={18} /><strong>{journalReady || tasksReady ? activeDays : '—'}</strong><span>active days</span></div>
-        </div>
-
         <div className="calendar-weekdays">
-          {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((weekday) => <span key={weekday}>{weekday}</span>)}
+          {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((d) => (
+            <span key={d}>{d}</span>
+          ))}
         </div>
         <div className="calendar-grid calendar-activity-grid">
-          {Array.from({ length: getDay(first) }, (_, index) => <span key={'empty-' + index} aria-hidden="true" />)}
-          {days.map((day) => {
-            const key = format(day, 'yyyy-MM-dd')
-            const reflection = journalReady && byDate.get(key)
-            const dueTasks = tasksReady ? activity.scheduled.get(key) || [] : []
-            const completedTasks = tasksReady ? activity.completed.get(key) || [] : []
-            const lateTasks = dueTasks.filter((task) =>
-              !task.completion_date && task.status !== 'COMPLETED' && overdue(task.deadline, now),
-            )
-            const isActive = Boolean(reflection || completedTasks.length)
+          {Array.from({ length: getDay(first) }, (_, i) => (
+            <span key={i} />
+          ))}
+          {days.map((d) => {
+            const key = format(d, 'yyyy-MM-dd'),
+              reflection = byDate.get(key),
+              items = plan.get(key) || []
+            const done = completions.get(key) || []
+            const pending = items.filter((t) => !t.completion_date && t.status !== 'COMPLETED')
+            const late = pending.filter((t) => overdue(t.deadline, now))
+            const due = pending.length - late.length
             const classes = [
-              'calendar-activity-day',
-              key === today && 'is-today',
-              key === selected && 'is-selected',
-              key > today && 'is-future',
-              isActive && 'is-active',
-              reflection && completedTasks.length && 'is-full-day',
-            ].filter(Boolean).join(' ')
+              'activity-day',
+              key === today && 'today',
+              key === selected && 'selected-day',
+              reflection && 'activity-journal',
+              done.length > 0 && 'activity-completed',
+            ].filter(Boolean)
+            const description = [
+              format(d, 'EEEE, MMMM d, yyyy'),
+              reflection && 'Journal written',
+              done.length > 0 && done.length + ' completed',
+              due > 0 && due + ' due',
+              late.length > 0 && late.length + ' overdue',
+              journalReady && tasksReady && !reflection && !done.length && !pending.length && 'No activity',
+            ].filter(Boolean).join(' · ')
+
             return (
               <button
                 key={key}
-                type="button"
-                className={classes}
+                className={classes.join(' ')}
                 aria-pressed={key === selected}
-                aria-label={[
-                  format(day, 'EEEE, MMMM d'),
-                  reflection && 'journal written',
-                  completedTasks.length > 0 && completedTasks.length + ' tasks completed',
-                  dueTasks.length > 0 && dueTasks.length + ' tasks due',
-                  lateTasks.length > 0 && lateTasks.length + ' overdue',
-                ].filter(Boolean).join(', ')}
+                aria-current={key === today ? 'date' : undefined}
+                aria-label={description}
+                title={description}
                 onClick={() => select(key)}
               >
-                <span className="calendar-day-number">{format(day, 'd')}</span>
-                <span className="calendar-day-signals">
-                  {reflection && <span className="calendar-signal calendar-signal-journal"><BookOpen size={12} /><span>Journal</span></span>}
-                  {completedTasks.length > 0 && <span className="calendar-signal calendar-signal-done"><Check size={12} /><span>{completedTasks.length} done</span></span>}
-                  {!completedTasks.length && !reflection && lateTasks.length > 0 && <span className="calendar-signal calendar-signal-late"><CircleAlert size={12} /><span>{lateTasks.length} late</span></span>}
-                  {!completedTasks.length && !reflection && !lateTasks.length && dueTasks.length > 0 && <span className="calendar-signal calendar-signal-due"><Clock3 size={12} /><span>{dueTasks.length} due</span></span>}
-                  {isActive && lateTasks.length > 0 && <span className="calendar-day-warning" title={lateTasks.length + ' overdue'} />}
+                <span className="activity-date">{format(d, 'd')}</span>
+                <span className="activity-markers" aria-hidden="true">
+                  {reflection && <span className="activity-dot dot-journal" />}
+                  {done.length > 0 && <span className="activity-dot dot-completed"><Check size={9} strokeWidth={3} /></span>}
+                  {due > 0 && <span className="activity-dot dot-due" />}
+                  {late.length > 0 && <span className="activity-dot dot-overdue" />}
                 </span>
               </button>
             )
           })}
         </div>
-        <div className="calendar-legend calendar-story-legend" aria-label="Calendar symbols">
-          <span><BookOpen size={14} /> Journal written</span>
-          <span><Check size={14} /> Tasks finished that day</span>
-          <span><Clock3 size={14} /> Tasks due</span>
-          <span><CircleAlert size={14} /> Overdue</span>
+        <div className="calendar-legend">
+          <span><span className="activity-dot dot-journal" aria-hidden="true" />Journal written</span>
+          <span><span className="activity-dot dot-completed" aria-hidden="true"><Check size={9} strokeWidth={3} /></span>Task completed</span>
+          <span><span className="activity-dot dot-due" aria-hidden="true" />Task due</span>
+          <span><span className="activity-dot dot-overdue" aria-hidden="true" />Overdue</span>
         </div>
       </section>
-
-      <section className="calendar-agenda calendar-day-details" aria-label="Selected day details">
-        <span className="calendar-details-kicker">YOUR DAILY STORY</span>
-        <h2>{format(date, 'EEEE')} <span>{format(date, 'd MMMM')}</span></h2>
-        <p className="calendar-detail-lead">
-          {entry && completed.length
-            ? 'A day of reflection and progress. Keep this rhythm going.'
-            : entry
-              ? 'You made space to reflect. That matters.'
-              : completed.length
-                ? 'You showed up and got things done.'
-                : isFuture
-                  ? 'A fresh opportunity to make progress.'
-                  : 'A new page is always worth starting.'}
-        </p>
-
-        <div className="calendar-day-score">
-          <div><BookOpen size={18} /><strong>{entry ? 'Written' : 'Not yet'}</strong><span>Journal</span></div>
-          <div><CheckCheck size={19} /><strong>{completed.length}</strong><span>Completed</span></div>
-          <div><Clock3 size={18} /><strong>{pending.length}</strong><span>Still due</span></div>
-        </div>
-
-        <div className="calendar-agenda-section">
-          <div className="calendar-agenda-section-title"><BookOpen size={17} /><h3>Daily reflection</h3></div>
-          {entry ? (
-            <div className="calendar-journal-success">
-              <span className="calendar-done-icon"><Check size={17} /></span>
-              <div><strong>Journal entry written</strong><p>You took time to capture this day.</p></div>
-              <span className="calendar-mood-icon"><MoodFace mood={entry.mood} />{moodMeta(entry.mood).label}</span>
-            </div>
-          ) : (
-            <p className="calendar-empty-copy">{journalReady ? 'No entry for this day yet.' : 'Loading reflections…'}</p>
-          )}
-          {(entry || journalReady) && (
-            <Link className="calendar-inline-link" to={entry ? entryPath(entry) : '/app/today?date=' + selected}>
-              {entry ? 'Read your reflection' : 'Write a reflection'} <ArrowUpRight size={15} />
-            </Link>
-          )}
-        </div>
-
-        <div className="calendar-agenda-section">
-          <div className="calendar-agenda-section-title"><CheckCheck size={17} /><h3>Completed on this day</h3><span>{completed.length}</span></div>
-          {completed.length ? completed.map((task) => (
-            <Link key={task.id} className="calendar-detail-task" to={'/app/journey/goals/' + task.goal}>
-              <span className="calendar-task-check"><Check size={15} /></span>
-              <span>{task.title}</span>
-              <ArrowUpRight size={14} />
-            </Link>
-          )) : <p className="calendar-empty-copy">{tasksReady ? 'No completed tasks recorded for this day.' : 'Loading tasks…'}</p>}
-        </div>
-
-        {scheduled.length > 0 && (
-          <div className="calendar-agenda-section">
-            <div className="calendar-agenda-section-title"><Clock3 size={17} /><h3>Scheduled for this day</h3><span>{scheduled.length}</span></div>
-            {scheduled.map((task) => (
-              <Link key={task.id} className="calendar-scheduled-task" to={'/app/journey/goals/' + task.goal}>
-                <span className={task.completion_date || task.status === 'COMPLETED' ? 'calendar-task-check' : 'calendar-task-pending'}>
-                  {task.completion_date || task.status === 'COMPLETED' ? <Check size={14} /> : <Clock3 size={14} />}
-                </span>
-                <span><strong>{task.title}</strong><small>{deadlineLabel(task.deadline)}</small></span>
-                {(!task.completion_date && task.status !== 'COMPLETED' && overdue(task.deadline, now)) && <em>Overdue</em>}
-              </Link>
-            ))}
+      <section className="calendar-agenda">
+        <span className="eyebrow">{format(date, 'MMMM yyyy')}</span>
+        <h2>{format(date, 'EEEE, d')}</h2>
+        {entry && (
+          <div className="agenda-mood">
+            <MoodFace mood={entry.mood} />
+            <span>{moodMeta(entry.mood).label}</span>
           </div>
         )}
-        {late.length > 0 && <p className="calendar-overdue-note"><CircleAlert size={15} /> {late.length} scheduled {late.length === 1 ? 'task needs' : 'tasks need'} your attention.</p>}
+        {scheduled.map((t) => (
+          <Link
+            key={t.id}
+            className="agenda-task"
+            to={'/app/journey/goals/' + t.goal}
+          >
+            <strong>
+              {t.completion_date && <Check size={15} />} {t.title}
+            </strong>
+            <small>
+              {deadlineLabel(t.deadline)}
+              {taskDay(t.completion_date) === selected && ' · Completed on this day'}
+            </small>
+          </Link>
+        ))}
+        {extraCompleted.map((t) => (
+          <Link
+            key={t.id}
+            className="agenda-task"
+            to={'/app/journey/goals/' + t.goal}
+          >
+            <strong><Check size={15} /> {t.title}</strong>
+            <small>Completed on this day</small>
+          </Link>
+        ))}
+        {journalReady && tasksReady && !entry && !scheduled.length && !extraCompleted.length && (
+          <p>No reflections or commitments for this day.</p>
+        )}
+        {(entry || journalReady) && (
+          <Link
+            className="button button-secondary"
+            to={
+              entry ? entryPath(entry) : '/app/today?date=' + selected
+            }
+          >
+            {entry ? 'Read reflection' : 'Write a reflection'}
+            <ArrowUpRight size={16} />
+          </Link>
+        )}
       </section>
     </div>
   )
