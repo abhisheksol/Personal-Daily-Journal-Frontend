@@ -615,3 +615,17 @@ em {
   font-weight: 700;
   font-size: 0.85rem;
 }
+
+
+/* Premium navigation micro-interactions: preserve existing layout and palette. */
+.route-transition { min-width: 0; will-change: opacity, transform; }
+.side-nav a, .bottom-nav a { transition: background-color 220ms ease, color 220ms ease, transform 220ms cubic-bezier(.22,1,.36,1); }
+.side-nav a:hover { transform: translateX(3px); }
+.side-nav a:active { transform: translateX(1px) scale(.985); }
+.side-nav a svg, .bottom-nav a svg { transition: transform 220ms cubic-bezier(.22,1,.36,1); }
+.side-nav a:hover svg { transform: scale(1.08); }
+.bottom-nav a:active svg { transform: scale(.9); }
+@media (prefers-reduced-motion: reduce) {
+  .route-transition { will-change: auto; }
+  .side-nav a, .bottom-nav a, .side-nav a svg, .bottom-nav a svg { transition: none !important; transform: none !important; }
+}
