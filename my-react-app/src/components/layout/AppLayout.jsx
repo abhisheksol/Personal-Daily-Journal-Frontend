@@ -13,6 +13,7 @@ import {
   Compass,
 } from 'lucide-react'
 import { useEffect, useState } from 'react'
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import Dialog from '../ui/Dialog'
 import { useAuth } from '../../context/AuthContext'
 import { useTheme } from '../../context/ThemeContext'
@@ -88,6 +89,7 @@ export default function AppLayout() {
   const { theme, toggleTheme } = useTheme()
   const { error, loading, refresh } = useJournal()
   const location = useLocation()
+  const reducedMotion = useReducedMotion()
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'instant' })
   }, [location.pathname])
@@ -150,7 +152,18 @@ export default function AppLayout() {
             retry={refresh}
           />
         )}
-        <Outlet />
+        <AnimatePresence mode="wait" initial={false}>
+          <motion.div
+            key={location.pathname}
+            className="route-transition"
+            initial={reducedMotion ? false : { opacity: 0, y: 12, filter: 'blur(3px)' }}
+            animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
+            exit={reducedMotion ? undefined : { opacity: 0, y: -7, filter: 'blur(2px)' }}
+            transition={reducedMotion ? { duration: 0 } : { duration: 0.23, ease: [0.22, 1, 0.36, 1] }}
+          >
+            <Outlet />
+          </motion.div>
+        </AnimatePresence>
       </main>
       <nav className="bottom-nav" aria-label="Mobile navigation">
         <NavigationItems compact items={nav.slice(0, 4)} />
